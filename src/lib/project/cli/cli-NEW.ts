@@ -43,6 +43,7 @@ import { MagicRenamer, RenameRule } from 'magic-renamer/src';
 //#endregion
 
 export class $New extends BaseCli {
+  //#region _
   public async _(): Promise<void> {
     await this._createContainersOrStandalone({
       name: this.firstArg,
@@ -59,6 +60,7 @@ export class $New extends BaseCli {
 
     this._exit();
   }
+  //#endregion
 
   //#region open
   async open() {
