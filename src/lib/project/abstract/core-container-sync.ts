@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { fse, path, child_process, crossPlatformPath } from 'tnp-core/src';
 import { Helpers } from 'tnp-core/src';
 
@@ -12,7 +14,7 @@ export class CoreContainerSync {
 
   private readonly targetRoot: string;
 
-  private readonly syncRef = 'refs/taon-sync/tnp-core';
+  private readonly syncRef = `refs/taon-sync/tnp-core-${randomUUID()}`;
 
   private stashCommit?: string;
 
