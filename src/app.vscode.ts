@@ -2,13 +2,14 @@ import {
   vscodeExtMethods,
   handleTaonRedirect,
   vscodePatchingCodium,
+  deactivateMenuTnp,
 } from 'tnp/src';
 import { executeCommand } from 'tnp-helpers/src'; // @backend
 import type { ExtensionContext } from 'vscode';
 
 const FRAMEWORK_NAME = 'tnp';
-import * as menu from './lib/vscode-plugin';
-import { activateRecentWorkspaces } from './lib/vscode-plugin';
+
+import { activateMenuTnp, activateRecentWorkspaces } from './lib/vscode-plugin';
 import { activateCompareSelectMenu } from './lib/vscode-plugin/vscode-compare-menu';
 import { setIsTaonProject } from './lib/vscode-plugin/vscode-is-taon-project';
 
@@ -29,7 +30,7 @@ export async function activate(context: ExtensionContext) {
   handleTaonRedirect(context, vscode);
   await activateRecentWorkspaces(context, vscode, FRAMEWORK_NAME);
 
-  menu.activateMenuTnp(context, vscode, FRAMEWORK_NAME);
+  activateMenuTnp(context, vscode, FRAMEWORK_NAME);
 
   await setIsTaonProject(context, vscode, FRAMEWORK_NAME)
   activateCompareSelectMenu(context, vscode, FRAMEWORK_NAME);
@@ -59,7 +60,7 @@ export async function activate(context: ExtensionContext) {
 }
 
 export function deactivate() {
-  menu.deactivateMenuTnp();
+  deactivateMenuTnp();
 }
 
 export default { commands };
