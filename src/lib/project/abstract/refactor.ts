@@ -12,7 +12,7 @@ import { _, CoreModels, crossPlatformPath, path } from 'tnp-core/src';
 import { Helpers, UtilsTypescript } from 'tnp-helpers/src';
 import { BaseFeatureForProject } from 'tnp-helpers/src';
 
-import { isBrowserFilePath } from '../../app-utils';
+import { isBrowserFilePath, readonlyForUserFiles } from '../../app-utils';
 import { libFromSrc, srcMainProject } from '../../constants';
 import type { Project } from '../abstract/project';
 //#endregion
@@ -145,7 +145,7 @@ export class Refactor extends BaseFeatureForProject<Project> {
     await this.removeBrowserRegion(options);
     await this.properStandaloneNg19(options);
     await this.eslint(options);
-    // await this.importsWrap(options);
+    await this.importsWrap(options);
 
     await this.prettier(options);
     this.project.vsCodeHelpers.toogleFilesVisibilityInVscode({
@@ -154,6 +154,7 @@ export class Refactor extends BaseFeatureForProject<Project> {
   }
   //#endregion
 
+  //#region methods / prettier
   async prettier(options: { fixSpecificFile?: string }) {
     //#region @backendFunc
     options = this.prepareOptions(options);
@@ -163,12 +164,14 @@ export class Refactor extends BaseFeatureForProject<Project> {
       Helpers.info(`Prettier done for file ${options.fixSpecificFile}`);
       return;
     }
-    UtilsTypescript.fixHtmlTemplatesInDir(this.project.pathFor(srcMainProject));
+    // UtilsTypescript.fixHtmlTemplatesInDir(this.project.pathFor(srcMainProject));
     this.project.formatAllFiles();
     Helpers.info(`Prettier done`);
     //#endregion
   }
+  //#endregion
 
+  //#region methods / eslint
   async eslint(options: { fixSpecificFile?: string }) {
     //#region @backendFunc
     options = this.prepareOptions(options);
@@ -185,7 +188,9 @@ export class Refactor extends BaseFeatureForProject<Project> {
     Helpers.info(`Eslint fix done`);
     //#endregion
   }
+  //#endregion
 
+  //#region methods / remove browser region
   async removeBrowserRegion(options: { fixSpecificFile?: string }) {
     //#region @backendFunc
     options = this.prepareOptions(options);
@@ -229,7 +234,9 @@ export class Refactor extends BaseFeatureForProject<Project> {
     Helpers.taskDone(`@browser region fixer done`);
     //#endregion
   }
+  //#endregion
 
+  //#region methods / change css to scss
   async changeCssToScss(options: { fixSpecificFile?: string }) {
     //#region @backendFunc
     options = this.prepareOptions(options);
@@ -304,7 +311,9 @@ export class Refactor extends BaseFeatureForProject<Project> {
     Helpers.taskDone(`Changing css to scss done`);
     //#endregion
   }
+  //#endregion
 
+  //#region methods / proper standalone ng19
   async properStandaloneNg19(options: { fixSpecificFile?: string }) {
     //#region @backendFunc
     options = this.prepareOptions(options);
@@ -330,61 +339,71 @@ export class Refactor extends BaseFeatureForProject<Project> {
     Helpers.taskDone(`Done setting standalone property for ng19+...`);
     //#endregion
   }
+  //#endregion
 
+  //#region methods / imports wrap
   async importsWrap(options: { fixSpecificFile?: string }) {
     //#region @backendFunc
     options = this.prepareOptions(options);
     Helpers.info(`Wrapping first imports with imports region...`);
 
-    Helpers.getFilesFrom(this.project.pathFor(srcMainProject), {
+    UtilsFilesFoldersSync.getFilesFrom(this.project.pathFor(srcMainProject), {
       recursive: true,
       followSymlinks: false,
-    }).forEach(f => {
-      if (options.fixSpecificFile && f !== options.fixSpecificFile) {
-        return;
-      }
-      if (f.endsWith('.ts')) {
-        let content = Helpers.readFile(f);
-        const fixedComponent = formatRegions(
-          UtilsTypescript.wrapFirstImportsInImportsRegion(content),
-        );
-        if (fixedComponent.trim() !== content.trim()) {
-          Helpers.info(`Fixing imports region in ${f}`);
-          Helpers.writeFile(f, fixedComponent);
+    })
+      .filter(f => !readonlyForUserFiles(f))
+      .forEach(f => {
+        if (options.fixSpecificFile && f !== options.fixSpecificFile) {
+          return;
         }
-      }
-    });
+        if (f.endsWith('.ts')) {
+          let content = Helpers.readFile(f);
+          const fixedComponent = formatRegions(
+            UtilsTypescript.wrapFirstImportsInImportsRegion(content),
+          );
+          if (fixedComponent.trim() !== content.trim()) {
+            Helpers.info(`Fixing imports region in ${f}`);
+            Helpers.writeFile(f, fixedComponent);
+          }
+        }
+      });
     Helpers.taskDone(`Done wrapping first imports with region...`);
     //#endregion
   }
+  //#endregion
 
+  //#region methods / flatten imports
   async flattenImports(options: { fixSpecificFile?: string }) {
     //#region @backendFunc
     options = this.prepareOptions(options);
     Helpers.info(`Flattening imports...`);
 
-    Helpers.getFilesFrom(this.project.pathFor(srcMainProject), {
+    UtilsFilesFoldersSync.getFilesFrom(this.project.pathFor(srcMainProject), {
       recursive: true,
       followSymlinks: false,
-    }).forEach(f => {
-      if (options.fixSpecificFile && f !== options.fixSpecificFile) {
-        return;
-      }
-      if (f.endsWith('.ts')) {
-        let content = Helpers.readFile(f);
-        const fixedComponent = formatRegions(
-          UtilsTypescript.transformFlatImports(content, TAON_FLATTEN_MAPPING),
-        );
-        if (fixedComponent.trim() !== content.trim()) {
-          Helpers.info(`Fixing imports region in ${f}`);
-          Helpers.writeFile(f, fixedComponent);
+    })
+      .filter(f => !readonlyForUserFiles(f))
+      .forEach(f => {
+        if (options.fixSpecificFile && f !== options.fixSpecificFile) {
+          return;
         }
-      }
-    });
+        if (f.endsWith('.ts')) {
+          let content = Helpers.readFile(f);
+          const fixedComponent = formatRegions(
+            UtilsTypescript.transformFlatImports(content, TAON_FLATTEN_MAPPING),
+          );
+          if (fixedComponent.trim() !== content.trim()) {
+            Helpers.info(`Fixing imports region in ${f}`);
+            Helpers.writeFile(f, fixedComponent);
+          }
+        }
+      });
     Helpers.taskDone(`Done flattening imports...`);
     //#endregion
   }
+  //#endregion
 
+  //#region methods / taon names
   async taonNames(options: { fixSpecificFile?: string }) {
     //#region @backendFunc
     const names = [
@@ -424,7 +443,9 @@ export class Refactor extends BaseFeatureForProject<Project> {
     Helpers.taskDone(`Done fixing taon class names...`);
     //#endregion
   }
+  //#endregion
 
+  //#region methods / entites add websql class regions
   async entitesAddWebsqlClassRegions(options: { fixSpecificFile?: string }) {
     //#region @backendFunc
 
@@ -457,7 +478,9 @@ export class Refactor extends BaseFeatureForProject<Project> {
     task.done();
     //#endregion
   }
+  //#endregion
 
+  //#region methods / self imports
   /**
    * Replaces self imports (imports using the package name) with proper relative paths.
    */
@@ -577,7 +600,9 @@ export class Refactor extends BaseFeatureForProject<Project> {
     await this.eslint(options);
     //#endregion
   }
+  //#endregion
 
+  //#region methods / class into ns
   async classIntoNs(options: { fixSpecificFile?: string }) {
     //#region @backendFunc
     options = this.prepareOptions(options);
@@ -615,4 +640,5 @@ export class Refactor extends BaseFeatureForProject<Project> {
     Helpers.taskDone(`Done wrapping first imports with region...`);
     //#endregion
   }
+  //#endregion
 }

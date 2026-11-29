@@ -41,6 +41,7 @@ import {
   tmpLibsForDist,
   tmpLibsForDistWebsql,
   TO_REMOVE_TAG,
+  translationTsExt,
   websqlFromImport,
 } from './constants';
 import { EnvOptions, ReleaseArtifactTaon, ReleaseType } from './options';
@@ -403,6 +404,16 @@ export function transformEnvFunctionToBrowser(
   //#endregion
 }
 //#endregion
+
+export function readonlyForUserFiles(pathToFile: string): boolean {
+  return [
+    filePath => filePath.endsWith(translationTsExt),
+    filePath => filePath.endsWith('._auto-generated_.ts'),
+    filePath => oldFiles().some(s => filePath.endsWith(s)),
+  ].some(fn => {
+    return fn(pathToFile);
+  });
+}
 
 export function oldFiles(): string[] {
   return [

@@ -196,19 +196,23 @@ export class $Refactor extends BaseCli {
   }
   //#endregion
 
+  //#region self imports
   async selfImports(): Promise<void> {
     await this.project.refactor.selfImports({
       fixSpecificFile: this.firstArg,
     });
     this._exit();
   }
+  //#endregion
 
+  //#region class into ns
   async classIntoNs(): Promise<void> {
     await this.project.refactor.classIntoNs({
       fixSpecificFile: this.firstArg,
     });
     this._exit();
   }
+  //#endregion
 }
 export default {
   $Refactor: HelpersTaon.CLIWRAP($Refactor, '$Refactor'),
