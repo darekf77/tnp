@@ -434,6 +434,10 @@ ${THIS_IS_GENERATED_INFO_COMMENT}`,
   //#region private methods / make sure environment exists
   async makeSureEnvironmentExists(envOptions: EnvOptions): Promise<void> {
     //#region @backendFunc
+    if (this.project.framework.isContainer) {
+      return;
+    }
+
     if (!this.project.hasFolder(environmentsFolder)) {
       const coreEnv = this.project.ins
         .by(LibTypeEnum.ISOMORPHIC_LIB)

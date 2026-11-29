@@ -41,6 +41,8 @@ import {
   dotAI,
   dotFileTemplateExt,
   dotVscodeMainProject,
+  environmentsFolder,
+  envTs,
   globalScssFromSrc,
   indexTsFromLibFromSrc,
   indexTsFromSrc,
@@ -498,6 +500,11 @@ ${missingDependencies.map(d => `- ${chalk.bold(d)}`).join('\n')}`,
       path.join(this.project.location, fileName.tnpEnvironment_json),
     );
 
+    if (this.project.framework.isContainer) {
+      this.project.removeFile(envTs);
+      this.project.remove(environmentsFolder);
+    }
+
     if (!initOptions.isCiProcess && !this.project.framework.isCoreProject) {
       // do some fixing on dev machine
       // TODO QUICK_FIX
@@ -544,6 +551,7 @@ ${missingDependencies.map(d => `- ${chalk.bold(d)}`).join('\n')}`,
           `${srcMainProject}/${TaonGeneratedFiles.VARS_SCSS}`,
         );
       }
+
       this.project.remove(`${srcMainProject}/docker`, true);
       if (
         this.project.hasFolder([srcMainProject, migrationsFromLib]) &&
