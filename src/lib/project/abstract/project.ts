@@ -495,38 +495,38 @@ ${notVerfiedDeps.map(c => `- ${c}`).join('\n')}
       }
       if (this.framework.isContainer) {
         //#region resolve env keys
-        for (const child of children) {
-          if (!releaseOptions.isCiProcess) {
-            Helpers.clearConsole();
-          }
-          Helpers.info(
-            `Checking if project has secrets to decode: ${child.name}`,
-          );
+        // for (const child of children) {
+        //   if (!releaseOptions.isCiProcess) {
+        //     Helpers.clearConsole();
+        //   }
+        //   Helpers.info(
+        //     `Checking if project has secrets to decode: ${child.name}`,
+        //   );
 
-          while (true) {
-            const anyOrgFileWithSecretFn =
-              await child.secretEnv.anyOrgFileWithSecretFn();
+        //   while (true) {
+        //     const anyOrgFileWithSecretFn =
+        //       await child.secretEnv.anyOrgFileWithSecretFn();
 
-            if (!anyOrgFileWithSecretFn) {
-              break;
-            }
+        //     if (!anyOrgFileWithSecretFn) {
+        //       break;
+        //     }
 
-            try {
-              await child.environmentConfig.recreateTmpEnv(releaseOptions);
-            } catch (error) {
-              config.frameworkName === tnpPackageName && console.log(error);
-              await UtilsTerminal.pressAnyKeyToContinueAsync({
-                message: `Try again decode secret vars in ${child.name}`,
-              });
-              continue;
-            }
+        //     try {
+        //       await child.environmentConfig.recreateTmpEnv(releaseOptions);
+        //     } catch (error) {
+        //       config.frameworkName === tnpPackageName && console.log(error);
+        //       await UtilsTerminal.pressAnyKeyToContinueAsync({
+        //         message: `Try again decode secret vars in ${child.name}`,
+        //       });
+        //       continue;
+        //     }
 
-            if (!(await child.secretEnv.everyTempVariableDecoded())) {
-              continue;
-            }
-            break;
-          }
-        }
+        // if (!(await child.secretEnv.everyTempVariableDecoded())) {
+        //   continue;
+        // }
+        //     break;
+        //   }
+        // }
         //#endregion
 
         //#region resolve git changes
@@ -855,7 +855,9 @@ ${gitChildren}
     ]);
     let usingExternalLocation = false;
     if (Helpers.exists(absExternalPathToChildren)) {
-      const externalLocation = UtilsFilesFoldersSync.readFile(absExternalPathToChildren);
+      const externalLocation = UtilsFilesFoldersSync.readFile(
+        absExternalPathToChildren,
+      );
       if (externalLocation && Helpers.exists(externalLocation)) {
         location = externalLocation;
         usingExternalLocation = true;
