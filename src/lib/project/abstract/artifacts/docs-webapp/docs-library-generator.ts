@@ -18,6 +18,7 @@ import {
   taonPackageName,
   Utils,
   UtilsJson,
+  LibTypeEnum,
 } from 'tnp-core/src';
 import { BaseFeatureForProject, Helpers } from 'tnp-helpers/src';
 
@@ -332,6 +333,7 @@ export class DocsLibraryGenrator extends BaseFeatureForProject<Project> {
   //#region methods / get project from package
   protected getProjectFromPackage(packageName: string): Project {
     //#region @backendFunc
+
     const parentTaonDev =
       this.project.ins.Tnp?.parent?.name === 'taon-dev'
         ? this.project.ins.Tnp?.parent
@@ -359,18 +361,37 @@ export class DocsLibraryGenrator extends BaseFeatureForProject<Project> {
       if (found) {
         return found;
       }
-      Helpers.error(`Please build project: ${packageName}`, false, true);
     }
 
-    const pathToProjectReal = crossPlatformPath(
-      fse.realpathSync(pathToSourceLInk),
+    try {
+      const pathToProjectReal = crossPlatformPath(
+        fse.realpathSync(pathToSourceLInk),
+      );
+
+      const projectWithMdFiles = this.ins.nearestTo(
+        pathToProjectReal,
+      ) as Project;
+      if (projectWithMdFiles) {
+        return projectWithMdFiles;
+      }
+    } catch (error) {}
+
+    const packgeFromContainer =
+      this.project.framework.coreContainer.pathFor(packageName);
+    const projFromPackgeFromContainer =
+      this.project.ins.From(packgeFromContainer);
+
+    if (
+      projFromPackgeFromContainer &&
+      projFromPackgeFromContainer.name === packageName
+    ) {
+      return projFromPackgeFromContainer;
+    }
+    Helpers.error(
+      `[taon-docs] Can get project for package name === "${packageName}"`,
+      false,
+      true,
     );
-
-    const projectWithMdFiles = this.ins.nearestTo(pathToProjectReal) as Project;
-    if (!projectWithMdFiles) {
-      Helpers.error(`Can get project from ${pathToProjectReal}`);
-    }
-    return projectWithMdFiles;
     //#endregion
   }
   //#endregion
