@@ -78,11 +78,16 @@ Taon can produce multiple artifact types from a shared project architecture.
 | Electron desktop application | `./src/app.electron.ts` |
 | VS Code extension | `./src/app.vscode.ts` |
 | Mobile application (planned) | `./src/app.mobile.ts` |
-| Documentation (MkDocs, Storybook, Compodoc) | Markdown and Storybook files |
-
-Documentation sources include files matching `**/*.md` and `**/*.story.ts`.
 
 A single Taon project may contain multiple entry points, allowing it to serve as both a reusable library and an application.
+
+### Documentation
+
+Taon does not have a dedicated release artifact for documentation. However, with `taon new my-docs --docs`, you can use the baseline documentation template to create your own modern, interactive documentation for isomorphic applications and libraries.
+
+- **MkDocs-style documentation** — generated from Markdown (`.md`) files using `taon docs`.
+- **Compodoc-like API documentation** — automatically generated using `taon docs`.
+- **Storybook-like component playground (WORK IN PROGRESS)** — will use native Angular `*.demo.ts` files instead of Storybook's `*.stories.ts` files, with interactive component previews and copy-ready source code.
 
 ---
 
@@ -190,6 +195,8 @@ The interactive application menu is available through:
 ```bash
 taon app
 ```
+Usually, you should have two terminals open (using a split terminal is a good idea). Run `taon bw` in one terminal and, for example, `taon an` in the other.
+
 
 ### Application Commands
 
@@ -349,6 +356,32 @@ taon ar cloudflare:prod
 ```
 
 Taon executes the corresponding configured release task.
+
+### Auto-release and watch build at the same time
+
+Normally, starting a release stops your watch build and creates
+Git tags, release commits, etc. This is useful in CI environments,
+but not ideal when you simply want to quickly deploy a new version
+of your application to a server or Cloudflare Workers.
+
+For example, use the following command:
+
+```bash
+taon proxy ar cloudflare:prod
+```
+
+Or its shorter alias:
+
+```bash
+taon p ar cloudflare:prod
+```
+
+This runs the release process inside a temporary project created
+from your current project.
+
+This way, you can deploy your application without interrupting
+your watch build or modifying your original project's Git history
+with release commits and tags.
 
 ---
 
