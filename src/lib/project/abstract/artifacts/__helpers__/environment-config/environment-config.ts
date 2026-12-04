@@ -72,6 +72,10 @@ export class EnvironmentConfig // @ts-ignore TODO weird inheritance problem
     envNumber: string | number = undefined,
   ): Promise<void> {
     //#region @backendFunc
+    if (this.project.framework.isContainer) {
+      return;
+    }
+
     const environmentsAbsPath = this.project.pathFor([
       environmentsFolder,
       artifactName,
@@ -123,6 +127,10 @@ export class EnvironmentConfig // @ts-ignore TODO weird inheritance problem
     },
   ): Promise<EnvOptions> {
     //#region @backendFunc
+    if (this.project.framework.isContainer) {
+      return envConfigFromParams;
+    }
+
     options = options || {};
     Helpers.taskStarted(
       `${options.fromWatcher ? '(watcher) ' : ''}Updating environment config `,
@@ -266,6 +274,9 @@ export class EnvironmentConfig // @ts-ignore TODO weird inheritance problem
   //#region private methods / get env main
   public getEnvMain(): Partial<EnvOptions> {
     //#region @backendFunc
+    if (this.project.framework.isContainer) {
+      return {};
+    }
 
     // Helpers.taskStarted(`Reading environment config for ${this.project.name}`);
     let configStandaloneEnv: EnvOptions;
@@ -316,6 +327,10 @@ export class EnvironmentConfig // @ts-ignore TODO weird inheritance problem
   //#region private methods / update generated values
   public updateGeneratedValues(envOptions: EnvOptions): void {
     //#region @backendFunc
+    if (this.project.framework.isContainer) {
+      return;
+    }
+
     if (this.project.git.isInsideGitRepo && envOptions.release.targetArtifact) {
       // @ts-expect-error overriding readonly property
       envOptions.buildInfo = {
@@ -502,6 +517,10 @@ ${THIS_IS_GENERATED_INFO_COMMENT}`,
   //#region API / recreate temporary environment
   public async recreateTmpEnv(envOptions: EnvOptions): Promise<void> {
     //#region @backendFunc
+    if (this.project.framework.isContainer) {
+      return;
+    }
+
     Helpers.remove(this.project.pathFor(tmpEnvFolder));
     Helpers.mkdirp(this.project.pathFor(tmpEnvFolder));
     while (true) {

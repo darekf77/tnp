@@ -1,6 +1,6 @@
 //#region imports
 import { RenameRule } from 'magic-renamer/src';
-import { ContextDbMigrations, Models } from 'taon/src';
+import { ContextDbMigrationsBackend, Models } from 'taon/src';
 import {
   crossPlatformPath,
   Helpers,
@@ -549,7 +549,7 @@ export class CloudFlareSubProject {
         `Making sure migration table exists for context: ${contextName}`,
       );
       await executeRemoteMigrationSql(
-        new ContextDbMigrations(void 0).TAON_MIGRATION_META__CREATE_QUERY,
+        new ContextDbMigrationsBackend(void 0).TAON_MIGRATION_META__CREATE_QUERY,
         this.cwdWorker,
         contextName,
       );

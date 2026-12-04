@@ -35,9 +35,11 @@ import {
   binMainProject,
   cliTsFromSrc,
   containerPrefix,
+  databases,
   debugBrkSuffix,
   debugSuffix,
   distMainProject,
+  docsConfigSchema,
   dotAI,
   dotFileTemplateExt,
   dotVscodeMainProject,
@@ -51,6 +53,7 @@ import {
   libFromSrc,
   migrationsFromLib,
   nodeModulesMainProject,
+  routes,
   sourceLinkInNodeModules,
   srcMainProject,
   startJsFromBin,
@@ -503,6 +506,10 @@ ${missingDependencies.map(d => `- ${chalk.bold(d)}`).join('\n')}`,
     if (this.project.framework.isContainer) {
       this.project.removeFile(envTs);
       this.project.remove(environmentsFolder);
+      this.project.removeFile(fileName.environment_js);
+      this.project.removeFile(docsConfigSchema);
+      this.project.remove(routes);
+      this.project.remove(databases);
     }
 
     if (!initOptions.isCiProcess && !this.project.framework.isCoreProject) {

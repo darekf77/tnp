@@ -268,6 +268,9 @@ export const DEFAULT_PORT = {
 
 export const docsRoutes = 'docs.routes.ts';
 export const docsConfigJsonFileName = 'docs-config.jsonc';
+/**
+ * @deprecated not needed, everything in taon.jsonc for docs generation
+ */
 export const docsConfigSchema = 'docs-config.schema.json';
 export const customDefaultCss = 'custom-default.css';
 export const customDefaultJs = 'custom-default.js';
