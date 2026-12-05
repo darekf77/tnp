@@ -1,6 +1,12 @@
 //#region imports
 import { RenameRule } from 'magic-renamer/src';
-import { ContextDbMigrationsBackend, Models } from 'taon/src';
+import {
+  ContextDbMigrationsBackend,
+  Models,
+  TAON_APP_STATE_META_TABLE_NAME,
+  TAON_MIGRATION_META_TABLE_NAME,
+  TaonCloudflareDeploymentTableName,
+} from 'taon/src';
 import {
   crossPlatformPath,
   Helpers,
@@ -393,7 +399,10 @@ export class CloudFlareSubProject {
   /**
    * @returns all migrations sql data from running app
    */
-  async gatherMigrationSQL(envOptions: EnvOptions): Promise<string> {
+  async gatherMigrationSQL(
+    envOptions: EnvOptions,
+    sqlTypoe: 'up' | 'down',
+  ): Promise<string> {
     //#region @backendFunc
     this.wranglerJsonCsetDevMode();
     const masterKey = await this.getMaterKey();
@@ -434,6 +443,7 @@ export class CloudFlareSubProject {
       `npm run start -- ` +
       `--var TAON_LOCAL_DEV:true  ` +
       `--var DISPLAY_RAW_SQL_COMMANDS:true  ` +
+      `--var DISPLAY_MIGRATION:${sqlTypoe}  ` +
       `--var ${UtilsSecretEnv.MASTER_PASS_KEY}:"${masterKey}" ` +
       `--port ${ngCloudflareWorkerPort} ` +
       ` --persist-to ${tempFolder} `;
@@ -510,6 +520,8 @@ export class CloudFlareSubProject {
     generatedSqlFromAllContexts: string,
   ): Promise<void> {
     //#region @backendFunc
+
+    //#region initing variables
     const contextsNames = this.taonParentProject.framework
       .getAllDetectedTaonContexts({
         skipLibFolder: true,
@@ -529,14 +541,27 @@ export class CloudFlareSubProject {
       `Migrations file from ALL CONTEXTS: ${migrationsFromAllContextFileAbsPath}`,
     );
 
-    const workerCheckTasks = Helpers.actionStarted(
-      `Checking if worker deployed.. `,
+    const dbForContextIsInited =
+      await CloudFlarePorjectsUtils.isContextDbInited(
+        [
+          TAON_MIGRATION_META_TABLE_NAME,
+          TAON_APP_STATE_META_TABLE_NAME,
+          TaonCloudflareDeploymentTableName,
+        ],
+        this.cwdWorker,
+      );
+    //#endregion
+
+    //#region make sure TAON_MIGRATION_META table exists
+    const taskMakeSureTable = Helpers.actionStarted(
+      `Making sure migration table exists`,
     );
-    const isWorkerDeployed = await CloudFlarePorjectsUtils.isWorkerDeployed(
+    await executeRemoteMigrationSql(
+      new ContextDbMigrationsBackend(void 0).TAON_MIGRATION_META__CREATE_QUERY,
       this.cwdWorker,
     );
-    workerCheckTasks.done();
-    Helpers.info(`Worker deployed = ${isWorkerDeployed}`);
+    taskMakeSureTable.done();
+    //#endregion
 
     for (let index = 0; index < contextsNames.length; index++) {
       const contextName = contextsNames[index];
@@ -545,23 +570,13 @@ export class CloudFlareSubProject {
         `tmp-taon-migrations/migration-${contextName}-${new Date().getTime()}.sql`,
       ]);
 
-      const taskMakeSureTable = Helpers.actionStarted(
-        `Making sure migration table exists for context: ${contextName}`,
-      );
-      await executeRemoteMigrationSql(
-        new ContextDbMigrationsBackend(void 0).TAON_MIGRATION_META__CREATE_QUERY,
-        this.cwdWorker,
-        contextName,
-      );
-      taskMakeSureTable.done();
-
-      const task = Helpers.actionStarted(
+      const taskPlan = Helpers.actionStarted(
         `Applying migration for context: ${contextName}`,
       );
 
       const plan = await prepareRemoteDeploymentSql({
         mode:
-          !isWorkerDeployed || envOptions.release.clearDb
+          !dbForContextIsInited || envOptions.release.clearDb
             ? Models.DBRecreateMode.DROP_DB__RUN_MIGRATIONS
             : Models.DBRecreateMode.PRESERVE_DATA__RUN_MIGRATIONS,
         sql: generatedSqlFromAllContexts,
@@ -597,7 +612,7 @@ export class CloudFlareSubProject {
         Helpers.warn(`[${contextName}] Skipping remote migrations... `);
       }
 
-      task.done();
+      taskPlan.done();
     }
 
     //#endregion
@@ -612,11 +627,11 @@ export class CloudFlareSubProject {
     );
     await executeWranglerQuery(
       `
-    CREATE TABLE IF NOT EXISTS TaonCloudfalreDeployment (
+    CREATE TABLE IF NOT EXISTS ${TaonCloudflareDeploymentTableName} (
       deploymentVersion TEXT NOT NULL PRIMARY KEY
     );
 
-    INSERT INTO TaonCloudfalreDeployment (deploymentVersion)
+    INSERT INTO ${TaonCloudflareDeploymentTableName} (deploymentVersion)
     VALUES ('${TAON_DEPLOYMENT_ID}')
     ON CONFLICT (deploymentVersion) DO NOTHING;
   `,
@@ -694,8 +709,14 @@ export class CloudFlareSubProject {
     `);
 
     const TAON_DEPLOYMENT_ID = `${Date.now()}-${crypto.randomUUID()}`;
-    const generatedSqlFromAllContexts =
-      await this.gatherMigrationSQL(releaseOptions);
+    const generatedSqlUpFromAllContexts = await this.gatherMigrationSQL(
+      releaseOptions,
+      'up',
+    );
+    const generatedSqlDownFromAllContexts = await this.gatherMigrationSQL(
+      releaseOptions,
+      'down',
+    );
 
     while (true) {
       try {
@@ -746,7 +767,29 @@ export class CloudFlareSubProject {
         );
         Helpers.removeFileIfExists([this.cwdWorker, '.env']);
 
-        await this.applyMigrations(releaseOptions, generatedSqlFromAllContexts);
+        //#region check if worker deployed
+        const workerCheckTasks = Helpers.actionStarted(
+          `Checking if worker deployed.. `,
+        );
+        const isWorkerDeployed = await CloudFlarePorjectsUtils.isWorkerDeployed(
+          this.cwdWorker,
+        );
+        workerCheckTasks.done();
+        if (isWorkerDeployed) {
+          Helpers.info(`Worker deployed = ${isWorkerDeployed}`);
+        } else {
+          Helpers.error(
+            `Worker not deploy. Something went wrong with release`,
+            false,
+            true,
+          );
+        }
+        //#endregion
+
+        await this.applyMigrations(
+          releaseOptions,
+          generatedSqlUpFromAllContexts,
+        );
 
         await this.markDeploymentAsReady(TAON_DEPLOYMENT_ID);
 

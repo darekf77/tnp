@@ -22,6 +22,7 @@ import { CloudFlareEmailWorkerPorject } from './cloud-flare-email-worker-project
 import { CloudFlareSubProject } from './cloud-flare-project';
 import { CloudFlareStripeWorkerPorject } from './cloud-flare-stripe-worker-project';
 import { CloudFlareYtWorkerPorject } from './cloud-flare-yt-worker-project';
+import { executeWranglerQuery } from './cloudfalre-migrations';
 //#endregion
 
 export namespace CloudFlarePorjectsUtils {
@@ -125,7 +126,7 @@ export namespace CloudFlarePorjectsUtils {
   export async function getCloudflareWorkersSubdomain(
     accountId: string,
     apiToken: string,
-  ): Promise<string> {
+  ): sqlType<string> {
     //#region @backendFunc
     const res = await fetch(
       `https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/subdomain`,
@@ -161,7 +162,7 @@ export namespace CloudFlarePorjectsUtils {
   //#endregion
 
   //#region is wrangelr logged in
-  export async function isWranglerLoggedIn(): Promise<boolean> {
+  export async function isWranglerLoggedIn(): sqlType<boolean> {
     //#region @backendFunc
     try {
       const data = await UtilsExecProc.spawnAsync(
@@ -183,7 +184,8 @@ export namespace CloudFlarePorjectsUtils {
   }
   //#endregion
 
-  const selectSubdomain = async (project: Project): Promise<void> => {
+  //#region select subdomain
+  const selectSubdomain = async (project: Project): sqlType<void> => {
     //#region @backendFunc
     const whoami = getWranglerWhoAmI();
 
@@ -232,11 +234,37 @@ export namespace CloudFlarePorjectsUtils {
     );
     //#endregion
   };
+  //#endregion
 
+  //#region is contexst db inited
+  export const isContextDbInited = async (
+    requiredTableNames: readonly string[],
+    cwdWorker: string,
+  ): sqlType<boolean> => {
+    //#region @backendFunc
+    try {
+      const [result] = await executeWranglerQuery<
+        { success: boolean; results?: { name: string }[] }[]
+      >("SELECT name FROM sqlite_schema WHERE type = 'table'", cwdWorker);
+
+      if (result?.success !== true || !Array.isArray(result.results)) {
+        return false;
+      }
+
+      const existingTables = new Set(result.results.map(({ name }) => name));
+      return requiredTableNames.every(name => existingTables.has(name));
+    } catch {
+      return false;
+    }
+    //#endregion
+  };
+  //#endregion
+
+  //#region is worker deployed
   export async function isWorkerDeployed(
     cwdWorker: string,
     skipDiagnostics = false,
-  ): Promise<boolean> {
+  ): sqlType<boolean> {
     //#region @backendFunc
     const task = skipDiagnostics
       ? void 0
@@ -281,11 +309,12 @@ export namespace CloudFlarePorjectsUtils {
     return deployments.length > 0;
     //#endregion
   }
+  //#endregion
 
   //#region login to cloud flare
   export const loginCliCloudFlare = async (
     project?: Project,
-  ): Promise<void> => {
+  ): sqlType<void> => {
     //#region @backendFunc
     let trysLogin = 0;
     Helpers.info(`CHECKING CLI CLOUDFLARE LOGIN`);
@@ -338,9 +367,9 @@ export namespace CloudFlarePorjectsUtils {
     cwdWorker: string,
     name: string,
     value: string,
-  ): Promise<boolean> {
+  ): sqlType<boolean> {
     //#region @backendFunc
-    return new Promise<boolean>((resolve, reject) => {
+    return new sqlType<boolean>((resolve, reject) => {
       const proc = child_process.spawn(
         'npx',
         ['wrangler', 'secret', 'put', name],
@@ -418,7 +447,7 @@ export namespace CloudFlarePorjectsUtils {
   export interface SecretKeyData {
     key: string;
     description: string;
-    afterAddedFn?: () => void | Promise<void>;
+    afterAddedFn?: () => void | sqlType<void>;
   }
   //#endregion
 }

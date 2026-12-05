@@ -5,7 +5,14 @@ import { writeFile, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 
-import { Models, TaonHelpers } from 'taon/src';
+import {
+  MigrationPlan,
+  MigrationRegion,
+  Models,
+  RemoteMigration,
+  TaonHelpers,
+  WranglerD1Result,
+} from 'taon/src';
 import {
   chalk,
   crossPlatformPath,
@@ -20,37 +27,6 @@ import {
 //#endregion
 
 const execFileAsync = promisify(execFile);
-
-//#region models
-
-export type MigrationStatus = 'pending' | 'completed';
-
-export interface RemoteMigration {
-  id: number;
-  name: string;
-  context: string;
-  applied_at: string | null;
-  status: MigrationStatus;
-}
-
-export interface MigrationRegion {
-  name: string;
-  sql: string;
-}
-
-export interface MigrationPlan {
-  sql: string;
-  pending: string[];
-  newMigrations: string[];
-  skipped: string[];
-}
-
-interface WranglerD1Result {
-  success: boolean;
-  results?: RemoteMigration[];
-  error?: string;
-}
-//#endregion
 
 //#region split migration sql
 export function splitMigrationSql(
@@ -485,19 +461,19 @@ export async function prepareRemoteDeploymentSql(options: {
 
 //#region execture remote migration sql
 export async function executeRemoteMigrationSql(
-  sql: string,
+  anySqlOrContextMigrationSql: string,
   cwdWorker: string,
   contextNameForMigration?: string,
 ): Promise<void> {
   //#region @backendFunc
-  if (!sql.trim()) return;
+  if (!anySqlOrContextMigrationSql.trim()) return;
 
   const sqlFileAbs = crossPlatformPath([
     cwdWorker,
     `tmp-taon-sql-exec-files/${contextNameForMigration ? `migration-${contextNameForMigration}` : 'sql-query'}-${new Date().getTime()}.sql`,
   ]);
 
-  UtilsFilesFoldersSync.writeFile(sqlFileAbs, sql);
+  UtilsFilesFoldersSync.writeFile(sqlFileAbs, anySqlOrContextMigrationSql);
 
   const task = Helpers.actionStarted(
     `Executing on coudflare: ${chalk.bold(sqlFileAbs)}`,
