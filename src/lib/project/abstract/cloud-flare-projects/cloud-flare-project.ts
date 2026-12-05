@@ -401,7 +401,7 @@ export class CloudFlareSubProject {
    */
   async gatherMigrationSQL(
     envOptions: EnvOptions,
-    sqlTypoe: 'up' | 'down',
+    sqlTypoe?: 'up' | 'down',
   ): Promise<string> {
     //#region @backendFunc
     this.wranglerJsonCsetDevMode();

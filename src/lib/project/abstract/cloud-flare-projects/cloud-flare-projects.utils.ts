@@ -126,7 +126,7 @@ export namespace CloudFlarePorjectsUtils {
   export async function getCloudflareWorkersSubdomain(
     accountId: string,
     apiToken: string,
-  ): sqlType<string> {
+  ): Promise<string> {
     //#region @backendFunc
     const res = await fetch(
       `https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/subdomain`,
@@ -162,7 +162,7 @@ export namespace CloudFlarePorjectsUtils {
   //#endregion
 
   //#region is wrangelr logged in
-  export async function isWranglerLoggedIn(): sqlType<boolean> {
+  export async function isWranglerLoggedIn(): Promise<boolean> {
     //#region @backendFunc
     try {
       const data = await UtilsExecProc.spawnAsync(
@@ -185,7 +185,7 @@ export namespace CloudFlarePorjectsUtils {
   //#endregion
 
   //#region select subdomain
-  const selectSubdomain = async (project: Project): sqlType<void> => {
+  const selectSubdomain = async (project: Project): Promise<void> => {
     //#region @backendFunc
     const whoami = getWranglerWhoAmI();
 
@@ -240,7 +240,7 @@ export namespace CloudFlarePorjectsUtils {
   export const isContextDbInited = async (
     requiredTableNames: readonly string[],
     cwdWorker: string,
-  ): sqlType<boolean> => {
+  ): Promise<boolean> => {
     //#region @backendFunc
     try {
       const [result] = await executeWranglerQuery<
@@ -264,7 +264,7 @@ export namespace CloudFlarePorjectsUtils {
   export async function isWorkerDeployed(
     cwdWorker: string,
     skipDiagnostics = false,
-  ): sqlType<boolean> {
+  ): Promise<boolean> {
     //#region @backendFunc
     const task = skipDiagnostics
       ? void 0
@@ -314,7 +314,7 @@ export namespace CloudFlarePorjectsUtils {
   //#region login to cloud flare
   export const loginCliCloudFlare = async (
     project?: Project,
-  ): sqlType<void> => {
+  ): Promise<void> => {
     //#region @backendFunc
     let trysLogin = 0;
     Helpers.info(`CHECKING CLI CLOUDFLARE LOGIN`);
@@ -367,9 +367,9 @@ export namespace CloudFlarePorjectsUtils {
     cwdWorker: string,
     name: string,
     value: string,
-  ): sqlType<boolean> {
+  ): Promise<boolean> {
     //#region @backendFunc
-    return new sqlType<boolean>((resolve, reject) => {
+    return new Promise<boolean>((resolve, reject) => {
       const proc = child_process.spawn(
         'npx',
         ['wrangler', 'secret', 'put', name],
@@ -447,7 +447,7 @@ export namespace CloudFlarePorjectsUtils {
   export interface SecretKeyData {
     key: string;
     description: string;
-    afterAddedFn?: () => void | sqlType<void>;
+    afterAddedFn?: () => void | Promise<void>;
   }
   //#endregion
 }
