@@ -48,7 +48,7 @@ export namespace CloudFlarePorjectsUtils {
   }
   //#endregion
 
-  //#region  get kv database prefix from template
+  //#region get kv database prefix from template
   /**
    * examples:
    */
