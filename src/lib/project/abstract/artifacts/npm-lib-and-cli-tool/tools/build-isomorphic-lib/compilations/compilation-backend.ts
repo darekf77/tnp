@@ -15,6 +15,7 @@ import {
   COMPILATION_WATCHING_STARTED,
   distMainProject,
   distNoCutSrcMainProject,
+  libFromSrc,
   prodSuffix,
   skipLightWeightWatcherFor_Cjs,
   srcMainProject,
@@ -151,8 +152,14 @@ export class BackendCompilation {
     );
 
     const cwd = this.project.location;
+    const projectBasename = this.project.basename;
 
     await this.project.nodeModules.makeSureInstalled();
+    const toCheckFull = [
+      `/${crossPlatformPath([projectBasename, tmpSourceEsmDist])}/`,
+      `/${crossPlatformPath([projectBasename, tmpSourceDist])}/`,
+    ];
+    const fullsrc = `/${crossPlatformPath([projectBasename, srcMainProject])}/`;
 
     //#region output line replace
     const additionalReplace = (line: string) => {
@@ -164,7 +171,11 @@ export class BackendCompilation {
       if (line.includes('../src/lib/')) {
         line = line.replace('../src/lib/', './src/lib/');
       }
-
+      for (const tempFull of toCheckFull) {
+        if (line.includes(tempFull)) {
+          line = line.replaceAll(tempFull, fullsrc);
+        }
+      }
       return line;
     };
 
