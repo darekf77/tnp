@@ -1,4 +1,5 @@
 //#region imports
+import { TAON_LOCAL_DEV_STRING } from 'taon/src';
 import { config, fileName, UtilsOs } from 'tnp-core/src';
 import { chalk, fse, json5, path, _, os, win32Path } from 'tnp-core/src';
 import { Utils } from 'tnp-core/src';
@@ -8,7 +9,6 @@ import { BaseVscodeHelpers, Helpers, UtilsVSCode } from 'tnp-helpers/src';
 import {
   DEBUG_WORD,
   taonConfigSchemaJsonStandalone,
-  taonConfigSchemaJsonContainer,
   THIS_IS_GENERATED_INFO_COMMENT,
   tmpVscodeProj,
   DEFAULT_PORT,
@@ -32,6 +32,7 @@ import {
   taonConfigSchema,
   assetsFromSrc,
 } from '../../constants';
+import { taonConfigSchemaContainerJson } from '../../constants';
 import { Models } from '../../models';
 import { Development, EnvOptions } from '../../options';
 
@@ -209,7 +210,7 @@ export class Vscode extends BaseVscodeHelpers<Project> {
 
     currentSchemas.push(properSchema);
 
-    this.project.removeFile(taonConfigSchemaJsonContainer);
+    this.project.removeFile(taonConfigSchemaContainerJson);
     this.project.removeFile(taonConfigSchemaJsonStandalone);
 
     _.set(this.currentSettingsValue, '["json.schemas"]', currentSchemas);
@@ -535,7 +536,7 @@ export class Vscode extends BaseVscodeHelpers<Project> {
         program: '${workspaceFolder}/run.js',
         cwd: void 0,
         args: [
-          'TAON_LOCAL_DEV',
+          TAON_LOCAL_DEV_STRING,
           ...(additionalEntrypointId
             ? [`additionalEntrypointId=${additionalEntrypointId}`]
             : []),

@@ -2,6 +2,7 @@
 // import postcss from 'postcss';
 // import postcssScss from 'postcss-scss';
 import type { TaonTranslationsMapImport } from '@taon-dev/i18n/src';
+import { apiPrefix } from 'taon/src';
 import {
   config,
   crossPlatformPath,
@@ -31,7 +32,7 @@ import {
   oldBuildModePrefixShort,
   prodSuffix,
   srcMainProject,
-  taonConfigSchemaJsonContainer,
+  taonConfigSchemaContainerJson,
   taonConfigSchemaJsonStandalone,
   TemplateFolder,
   tmpAppsForDist,
@@ -46,7 +47,6 @@ import {
 } from './constants';
 import { EnvOptions, ReleaseArtifactTaon, ReleaseType } from './options';
 import type { Project } from './project/abstract/project';
-import { apiPrefix } from 'taon/src';
 //#endregion
 
 //#region remove comments from scss file
@@ -428,7 +428,7 @@ export function oldFiles(): string[] {
     'run-org.js',
     'src/tests/mocha-tests-info.md',
     '.vscode/launch-backup.json',
-    taonConfigSchemaJsonContainer,
+    taonConfigSchemaContainerJson,
     taonConfigSchemaJsonStandalone,
   ];
 }

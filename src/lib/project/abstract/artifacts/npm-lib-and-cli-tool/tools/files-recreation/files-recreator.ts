@@ -29,7 +29,6 @@ import {
   tsconfigBackendDistJson_PROD,
   esLintRuleNoNamespaceReExport,
   tsconfigSpecJsonMain,
-  vitestConfigJsonBrowser,
   vitestConfigJsonBackend,
   tsconfigBackendEsmDistJson,
   tsconfigBackendEsmDistJson_PROD,
@@ -41,6 +40,7 @@ import {
   vitestConfigResouecePlugin,
   esLintRuleBrowserImport,
 } from '../../../../../../constants';
+import { vitestConfigJsonBrowserFileName } from '../../../../../../constants';
 import { EnvOptions } from '../../../../../../options';
 import type { Project } from '../../../../project';
 //#endregion
@@ -88,7 +88,7 @@ export class FilesRecreator // @ts-ignore TODO weird inheritance problem
         : []),
       updateVscodePackageJsonJsMainProject,
       esLintConfigJsonMainProject,
-      vitestConfigJsonBrowser,
+      vitestConfigJsonBrowserFileName,
       vitestConfigJsonBackend,
       vitestConfigAngularSetup,
       vitestConfigResouecePlugin,

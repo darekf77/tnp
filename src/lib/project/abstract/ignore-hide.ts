@@ -42,7 +42,7 @@ import {
   srcMainProject,
   vitestConfigAngularSetup,
   vitestConfigJsonBackend,
-  vitestConfigJsonBrowser,
+  vitestConfigJsonBrowserFileName,
   vitestConfigResouecePlugin,
   websqlMainProject,
 } from '../../constants';

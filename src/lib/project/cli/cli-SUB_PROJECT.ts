@@ -4,9 +4,9 @@ import { BaseCLiWorkerStartParams, HelpersTaon } from 'tnp-helpers/src';
 
 import { EnvOptions } from '../../options';
 import { CloudFlarePorjectsUtils } from '../abstract/cloud-flare-projects/cloud-flare-projects.utils';
+import { Project } from '../abstract/project';
 
 import { BaseCli } from './base-cli';
-import { Project } from '../abstract/project';
 //#endregion
 
 export class $SubProject extends BaseCli {

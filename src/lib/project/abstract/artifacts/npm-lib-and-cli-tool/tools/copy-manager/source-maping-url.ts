@@ -1,4 +1,4 @@
-import { crossPlatformPath, path, _ } from 'tnp-core/src';
+import { crossPlatformPath, path, _, UtilsFilesFoldersSync } from 'tnp-core/src';
 import { Helpers } from 'tnp-helpers/src';
 
 import { EnvOptions } from '../../../../../../options';
@@ -12,7 +12,6 @@ export class SourceMappingUrl {
     buildOptions: EnvOptions,
     // content?: string
   ) {
-
     //#region @backendFunc
     absFilePath = crossPlatformPath(absFilePath);
     if (
@@ -27,11 +26,12 @@ export class SourceMappingUrl {
       // , content
     ).process(buildOptions);
     //#endregion
-
   }
 
   private readonly content: string;
+
   private readonly contentLines: string[];
+
   private readonly mappingLineIndex: number;
 
   //#region constructor
@@ -59,7 +59,6 @@ export class SourceMappingUrl {
   //#endregion
 
   process(buildOptions: EnvOptions): string {
-
     //#region @backendFunc
     if (this.mappingLineIndex !== -1) {
       if (buildOptions.release.releaseType) {
@@ -75,10 +74,9 @@ export class SourceMappingUrl {
       // if (!_.isNil(this.passedContent)) {
       //   return fixedContent;
       // }
-      Helpers.writeFile(this.absFilePath, fixedContent);
+      UtilsFilesFoldersSync.writeFile(this.absFilePath, fixedContent);
     }
     return fixedContent;
     //#endregion
-
   }
 }

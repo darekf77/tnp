@@ -153,6 +153,7 @@ export const MIGRATION_CONST_PREFIX = 'MIGRATIONS_CLASSES_FOR_';
 let taonUsingBundledCliMode = false;
 
 //#region @backend
+// @ts-ignore
 taonUsingBundledCliMode = !!global.taonUsingBundledCliMode;
 //#endregion
 
@@ -214,7 +215,7 @@ export const folder_shared_folder_info = 'shared_folder_info.txt';
 export const taonConfigSchemaJsonStandalone =
   'taon-config-standalone.schema.json';
 
-export const taonConfigSchemaJsonContainer =
+export const taonConfigSchemaContainerJson =
   'taon-config-container.schema.json';
 
 export const taonConfigSchema = 'taon-config.schema.json';
@@ -268,6 +269,9 @@ export const DEFAULT_PORT = {
 
 export const docsRoutes = 'docs.routes.ts';
 export const docsConfigJsonFileName = 'docs-config.jsonc';
+/**
+ * @deprecated not needed, everything in taon.jsonc for docs generation
+ */
 export const docsConfigSchema = 'docs-config.schema.json';
 export const customDefaultCss = 'custom-default.css';
 export const customDefaultJs = 'custom-default.js';
@@ -995,7 +999,7 @@ export const webpackConfigJsMainProject = 'webpack.config.js';
 
 export const esLintCustomRulesMainProject = 'eslint-rules';
 export const esLintConfigJsonMainProject = 'eslint.config.ts';
-export const vitestConfigJsonBrowser = 'vitest.config-browser.ts';
+export const vitestConfigJsonBrowserFileName = 'vitest.config-browser.ts';
 export const dotAngular = '.angular';
 export const vitestConfigAngularSetup = 'vitest.setup-browser.ts';
 export const vitestConfigJsonBackend = 'vitest.config-backend.ts';
@@ -1136,7 +1140,7 @@ export const OBSERVER_PARALLELS = true;
 export const isMacOSorWindows =
   process.platform === 'darwin' || process.platform === 'win32';
 
-export const skipLightWeightWatcherFor_Cjs = isMacOSorWindows;
+export const skipLightWeightWatcherFor_Cjs = false;
 
 export const endingsStylesComponentsContainers = extForStyles
   .map(c => [`.component${c}`, `.container${c}`])

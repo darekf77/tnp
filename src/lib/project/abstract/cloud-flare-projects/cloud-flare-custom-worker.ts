@@ -1,4 +1,5 @@
 //#region imports
+import { TAON_LOCAL_DEV_STRING } from 'taon/src';
 import {
   crossPlatformPath,
   fileName,
@@ -79,7 +80,7 @@ export class CloudCustomWorkerProject extends CloudFlareSubProject {
 
     const command =
       `npm run start -- ` +
-      `--var TAON_LOCAL_DEV:true  ` +
+      `--var ${TAON_LOCAL_DEV_STRING}:true  ` +
       `--var ${UtilsSecretEnv.MASTER_PASS_KEY}:"${masterKey}" ` +
       `--port ${ngCloudflareWorkerPort} ` +
       `${Helpers.getIsVerboseMode() ? '--log-level debug' : ''} ` +

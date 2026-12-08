@@ -13,6 +13,7 @@ import { UtilsTypescript } from 'tnp-helpers/src';
 import { BaseFeatureForProject } from 'tnp-helpers/src';
 
 import { environmentsFolder, envTs, tmpEnvFolder } from '../../constants';
+import { EnvOptions } from '../../options';
 
 import type { Project } from './project';
 import { SecretsKeychainController } from './taon-worker/secrets-keychain/secrets-keychain.controller';
@@ -167,6 +168,51 @@ export class SecretEnv extends BaseFeatureForProject<Project> {
     //#endregion
   }
   //#endregion
+
+  async recreateTempEnv(decode = false): Promise<void> {
+    //#region @backendFunc
+    while (true) {
+      UtilsFilesFoldersSync.copyFile(
+        this.project.environmentConfig.absPathToEnvTs,
+        this.project.environmentConfig.absPathToEnvTsInEnvTemp,
+      );
+
+      UtilsFilesFoldersSync.copy(
+        this.project.pathFor([environmentsFolder]),
+        this.project.pathFor([tmpEnvFolder, environmentsFolder]),
+        {
+          recursive: true,
+        },
+      );
+
+      const anyOrgFileWithSecretFn =
+        await this.project.secretEnv.anyOrgFileWithSecretFn();
+
+      if (!anyOrgFileWithSecretFn) {
+        Helpers.info(`All temp files decoed`);
+        break;
+      }
+
+      if (decode) {
+        await this.project.secretEnv.decodeTempEnv();
+
+        const everythingDecoded =
+          await this.project.secretEnv.everyTempVariableDecoded();
+
+        if (!everythingDecoded) {
+          const tryAgain = await UtilsTerminal.confirm({
+            message: `Something went wrong with encoding... try again ? (or skip) `,
+            defaultValue: false,
+          });
+          if (tryAgain) {
+            continue;
+          }
+        }
+      }
+      break;
+    }
+    //#endregion
+  }
 
   //#region API / decode temp env
   async decodeTempEnv(masterPassword?: string): Promise<void> {

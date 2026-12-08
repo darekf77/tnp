@@ -1,6 +1,7 @@
 //#region imports
 import { TaonStripeCloudflareWorker } from '@taon-dev/api-workers/src';
 import { MagicRenamer } from 'magic-renamer/src';
+import { MigrationCodeType } from 'taon/src';
 import {
   path,
   UtilsFilesFoldersSync,
@@ -11,6 +12,7 @@ import {
   config,
   CoreModels,
   UtilsEnv,
+  UtilsCloudflare,
 } from 'tnp-core/src';
 import { BaseFeatureForProject } from 'tnp-helpers/src';
 
@@ -38,11 +40,12 @@ export class SubProject extends BaseFeatureForProject<Project> {
     this.repo = new CloudFlareSubProjectsRepository(project);
   }
 
+  //#region PUBLIC API / ls
   public async ls() {
     const projects = this.repo.getAll();
     for (let index = 0; index < projects.length; index++) {
       const proj = projects[index];
-      const isWorkerDeployed = await CloudFlarePorjectsUtils.isWorkerDeployed(
+      const isWorkerDeployed = await UtilsCloudflare.isWorkerDeployed(
         proj.cwdWorker,
         true,
       );
@@ -51,6 +54,7 @@ export class SubProject extends BaseFeatureForProject<Project> {
       );
     }
   }
+  //#endregion
 
   //#region PUBLIC API / set mode for worker
   public async getInfo(): Promise<void> {
@@ -84,7 +88,7 @@ export class SubProject extends BaseFeatureForProject<Project> {
   }
   //#endregion
 
-  //#region PUBLIC API / add new and configure
+  //#region PUBLIC API / start in dev mode
   public async startInDevMode(opt?: {
     projectName?: string;
     envOptions?: EnvOptions;
@@ -99,19 +103,20 @@ export class SubProject extends BaseFeatureForProject<Project> {
       return;
     }
     const chosenProject = await this.selectAnyProject(opt.projectName);
+    await this.project.secretEnv.recreateTempEnv(true);
     await chosenProject.init();
     await chosenProject.startInDevMode(opt.envOptions);
     //#endregion
   }
   //#endregion
 
-  //#region PUBLIC API / add new and configure
+  //#region PUBLIC API / gather migration sql
   public async gatherMigrationSQL(opt?: {
     projectName?: string;
     envOptions?: EnvOptions;
   }): Promise<void> {
     //#region @backendFunc
-    opt = opt || {};
+    opt = opt || ({} as any);
     // console.log(`opt`, opt);
     if (this.repo.getAll().length === 0) {
       await UtilsTerminal.pressAnyKeyToContinueAsync({
@@ -121,13 +126,13 @@ export class SubProject extends BaseFeatureForProject<Project> {
     }
     const chosenProject = await this.selectAnyProject(opt.projectName);
     await chosenProject.init();
-    const generatedSqlFromAllContexts = await chosenProject.gatherMigrationSQL(
+    const upCode = await chosenProject.gatherMigrationSQL(opt.envOptions, 'up');
+
+    const downCode = await chosenProject.gatherMigrationSQL(
       opt.envOptions,
+      'down',
     );
-    await chosenProject.applyMigrations(
-      opt.envOptions,
-      generatedSqlFromAllContexts,
-    );
+    await chosenProject.applyMigrations(opt.envOptions, upCode, downCode);
     process.exit(0);
 
     //#endregion
@@ -382,9 +387,9 @@ export class SubProject extends BaseFeatureForProject<Project> {
             `Example product added with client email: ${clientEmail} and product id: ${productId}`,
           );
           await UtilsTerminal.pressAnyKeyToContinueAsync();
-        } catch (error) {
+        } catch (error: any) {
           console.log(error);
-          Helpers.error(`Error adding example product: ${error.message}`);
+          Helpers.error(`Error adding example product: ${error?.message}`);
           await UtilsTerminal.pressAnyKeyToContinueAsync();
         }
         //#endregion
@@ -419,10 +424,10 @@ export class SubProject extends BaseFeatureForProject<Project> {
              CLIENT HAS ACCESS: ${result}`,
           ); // should be true
           await UtilsTerminal.pressAnyKeyToContinueAsync();
-        } catch (error) {
+        } catch (error: any) {
           console.log(error);
           Helpers.error(
-            `Error checking if product purchased: ${error.message}`,
+            `Error checking if product purchased: ${error?.message}`,
           );
           await UtilsTerminal.pressAnyKeyToContinueAsync();
         }

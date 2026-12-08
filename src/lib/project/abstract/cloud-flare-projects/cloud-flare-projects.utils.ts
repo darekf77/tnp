@@ -11,6 +11,7 @@ import {
   LibTypeEnum,
   child_process,
   chalk,
+  UtilsCloudflare,
 } from 'tnp-core/src';
 
 import { TempalteSubprojectType } from '../../../constants';
@@ -22,6 +23,7 @@ import { CloudFlareEmailWorkerPorject } from './cloud-flare-email-worker-project
 import { CloudFlareSubProject } from './cloud-flare-project';
 import { CloudFlareStripeWorkerPorject } from './cloud-flare-stripe-worker-project';
 import { CloudFlareYtWorkerPorject } from './cloud-flare-yt-worker-project';
+
 //#endregion
 
 export namespace CloudFlarePorjectsUtils {
@@ -47,7 +49,7 @@ export namespace CloudFlarePorjectsUtils {
   }
   //#endregion
 
-  //#region  get kv database prefix from template
+  //#region get kv database prefix from template
   /**
    * examples:
    */
@@ -94,98 +96,10 @@ export namespace CloudFlarePorjectsUtils {
   };
   //#endregion
 
-  //#region select account for currrent project
-  export type WranglerWhoAmI = {
-    email?: string;
-    accounts?: Array<{
-      id: string;
-      name: string;
-    }>;
-  };
-
-  export function getWranglerWhoAmI(): WranglerWhoAmI | undefined {
-    //#region @backendFunc
-    try {
-      const stdout = child_process.execFileSync(
-        'npx',
-        ['wrangler', 'whoami', '--json'],
-        {
-          encoding: 'utf8',
-          stdio: ['ignore', 'pipe', 'pipe'],
-        },
-      );
-
-      return JSON.parse(stdout);
-    } catch {
-      return undefined;
-    }
-    //#endregion
-  }
-
-  export async function getCloudflareWorkersSubdomain(
-    accountId: string,
-    apiToken: string,
-  ): Promise<string> {
-    //#region @backendFunc
-    const res = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/subdomain`,
-      {
-        headers: {
-          Authorization: `Bearer ${apiToken}`,
-        },
-      },
-    );
-
-    if (!res.ok) {
-      throw new Error(
-        `Cloudflare API error ${res.status}: ${await res.text()}`,
-      );
-    }
-
-    const json = (await res.json()) as {
-      success: boolean;
-      result?: {
-        subdomain: string;
-      };
-      errors?: unknown[];
-    };
-
-    if (!json.success || !json.result?.subdomain) {
-      throw new Error(`Cannot resolve Cloudflare workers.dev subdomain.`);
-    }
-
-    return json.result.subdomain;
-    //#endregion
-  }
-
-  //#endregion
-
-  //#region is wrangelr logged in
-  export async function isWranglerLoggedIn(): Promise<boolean> {
-    //#region @backendFunc
-    try {
-      const data = await UtilsExecProc.spawnAsync(
-        'npx wrangler whoami',
-      ).getOutput();
-      const dataStr = data.stdout + data.stderr;
-      if (
-        dataStr.includes('You are not authenticated') ||
-        dataStr.includes('failed to fetch auth to') ||
-        dataStr.includes('ERROR')
-      ) {
-        return false;
-      }
-      return true;
-    } catch {
-      return false;
-    }
-    //#endregion
-  }
-  //#endregion
-
+  //#region select subdomain
   const selectSubdomain = async (project: Project): Promise<void> => {
     //#region @backendFunc
-    const whoami = getWranglerWhoAmI();
+    const whoami = UtilsCloudflare.getWranglerWhoAmI();
 
     if (!whoami) {
       Helpers.error(
@@ -195,7 +109,7 @@ export namespace CloudFlarePorjectsUtils {
       );
     }
 
-    if (!whoami.accounts?.length) {
+    if (!whoami?.accounts?.length) {
       Helpers.error(
         'No Cloudflare accounts are associated with the current Wrangler login.',
         false,
@@ -214,7 +128,7 @@ export namespace CloudFlarePorjectsUtils {
 
   `);
 
-    const defaultSubdomain = (whoami.email ?? '')
+    const defaultSubdomain = (whoami?.email ?? '')
       .split('@')[0]
       .toLowerCase()
       .replace(/[^a-z0-9-]/g, '-');
@@ -232,55 +146,7 @@ export namespace CloudFlarePorjectsUtils {
     );
     //#endregion
   };
-
-  export async function isWorkerDeployed(
-    cwdWorker: string,
-    skipDiagnostics = false,
-  ): Promise<boolean> {
-    //#region @backendFunc
-    const task = skipDiagnostics
-      ? void 0
-      : Helpers.actionStarted(`Checking if worker deployed`);
-    let stdout: string;
-    const execFileAsync = promisify(execFile);
-    try {
-      ({ stdout } = await execFileAsync(
-        './node_modules/.bin/wrangler',
-        ['deployments', 'list', '--json'],
-        {
-          cwd: cwdWorker,
-          env: { ...process.env, CI: 'true', FORCE_COLOR: '0' },
-          timeout: 30_000,
-        },
-      ));
-    } catch (error) {
-      const { stderr, message } = error as Error & { stderr?: string };
-      const output = `${stderr ?? ''}\n${message}`;
-
-      if (/\[code:\s*10090\s*\]/i.test(output)) {
-        return false;
-      }
-
-      if (/\[code:\s*10007\s*\]/i.test(output)) {
-        return false;
-      }
-
-      Helpers.error(`Not able to check if worker is deployed`, false, true);
-    }
-
-    const deployments: unknown = JSON.parse(stdout);
-
-    if (!Array.isArray(deployments)) {
-      throw new Error('Unexpected Wrangler deployments list response');
-    }
-
-    if (!skipDiagnostics) {
-      task.done();
-    }
-
-    return deployments.length > 0;
-    //#endregion
-  }
+  //#endregion
 
   //#region login to cloud flare
   export const loginCliCloudFlare = async (
@@ -291,7 +157,7 @@ export namespace CloudFlarePorjectsUtils {
     Helpers.info(`CHECKING CLI CLOUDFLARE LOGIN`);
     while (true) {
       try {
-        const isLogggedIn = await CloudFlarePorjectsUtils.isWranglerLoggedIn();
+        const isLogggedIn = await UtilsCloudflare.isWranglerLoggedIn();
         Helpers.info(`IS LOGGED IN USER: ${isLogggedIn}`);
         if (isLogggedIn) {
           if (trysLogin > 0) {

@@ -396,7 +396,7 @@ ${projectToCopyTo.map(proj => `- ${proj.location}`).join('\n')}
     ) {
       return;
     }
-    let contentOrg = Helpers.readFile(fileAbsolutePath) || '';
+    let contentOrg = UtilsFilesFoldersSync.readFile(fileAbsolutePath) || '';
     const newContent = contentOrg.replace(
       new RegExp(Utils.escapeStringForRegEx(TO_REMOVE_TAG), 'g'),
       '',

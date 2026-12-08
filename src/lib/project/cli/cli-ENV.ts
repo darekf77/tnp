@@ -35,9 +35,9 @@ export class $Env extends BaseCli {
       UtilsTerminal.clearConsole();
       const choices = {
         getSafePass: { name: 'Generate safe password' },
-        encode: { name: 'Encode env secrets' },
-        decode: { name: 'Decode env secrets' },
-        deleteSecret: { name: 'Delete env secrets from taon worker' },
+        encode: { name: 'Encode env.*/**/*.ts secrets' },
+        decode: { name: 'Decode env.*/**/*.ts secrets' },
+        deleteSecret: { name: 'Delete env env.*/**/*.ts from taon worker' },
         exit: { name: 'exit' },
       };
 

@@ -72,6 +72,10 @@ export class EnvironmentConfig // @ts-ignore TODO weird inheritance problem
     envNumber: string | number = undefined,
   ): Promise<void> {
     //#region @backendFunc
+    if (this.project.framework.isContainer) {
+      return;
+    }
+
     const environmentsAbsPath = this.project.pathFor([
       environmentsFolder,
       artifactName,
@@ -123,6 +127,10 @@ export class EnvironmentConfig // @ts-ignore TODO weird inheritance problem
     },
   ): Promise<EnvOptions> {
     //#region @backendFunc
+    if (this.project.framework.isContainer) {
+      return envConfigFromParams;
+    }
+
     options = options || {};
     Helpers.taskStarted(
       `${options.fromWatcher ? '(watcher) ' : ''}Updating environment config `,
@@ -266,6 +274,9 @@ export class EnvironmentConfig // @ts-ignore TODO weird inheritance problem
   //#region private methods / get env main
   public getEnvMain(): Partial<EnvOptions> {
     //#region @backendFunc
+    if (this.project.framework.isContainer) {
+      return {};
+    }
 
     // Helpers.taskStarted(`Reading environment config for ${this.project.name}`);
     let configStandaloneEnv: EnvOptions;
@@ -316,6 +327,10 @@ export class EnvironmentConfig // @ts-ignore TODO weird inheritance problem
   //#region private methods / update generated values
   public updateGeneratedValues(envOptions: EnvOptions): void {
     //#region @backendFunc
+    if (this.project.framework.isContainer) {
+      return;
+    }
+
     if (this.project.git.isInsideGitRepo && envOptions.release.targetArtifact) {
       // @ts-expect-error overriding readonly property
       envOptions.buildInfo = {
@@ -333,6 +348,7 @@ export class EnvironmentConfig // @ts-ignore TODO weird inheritance problem
 
     if (this.project.framework.isStandaloneProject) {
       // TODO I think this is not needed anymore - or something better is needed
+
       envOptions['pathsTsconfig'] =
         `"paths": ` +
         JSON.stringify({
@@ -369,7 +385,7 @@ export class EnvironmentConfig // @ts-ignore TODO weird inheritance problem
     if (this.project.framework.isStandaloneProject) {
       const backendConfigFileName = `env.${envOptions.release.targetArtifact}.ts`;
       const backendConstants: string[] = [];
-      const pathsWithValues = [];
+      const pathsWithValues: string[] = [];
 
       walk.Object(
         envOptions,
@@ -502,57 +518,26 @@ ${THIS_IS_GENERATED_INFO_COMMENT}`,
   //#region API / recreate temporary environment
   public async recreateTmpEnv(envOptions: EnvOptions): Promise<void> {
     //#region @backendFunc
+    if (this.project.framework.isContainer) {
+      return;
+    }
+
     Helpers.remove(this.project.pathFor(tmpEnvFolder));
     Helpers.mkdirp(this.project.pathFor(tmpEnvFolder));
-    while (true) {
-      UtilsFilesFoldersSync.copyFile(
-        this.absPathToEnvTs,
-        this.absPathToEnvTsInEnvTemp,
-      );
+    await this.project.secretEnv.recreateTempEnv(
+      !!envOptions.release.releaseType,
+    );
 
-      UtilsFilesFoldersSync.copy(
-        this.project.pathFor([environmentsFolder]),
-        this.project.pathFor([tmpEnvFolder, environmentsFolder]),
-        {
-          recursive: true,
-        },
-      );
-
-      const anyOrgFileWithSecretFn =
-        await this.project.secretEnv.anyOrgFileWithSecretFn();
-
-      if (!anyOrgFileWithSecretFn) {
-        break;
-      }
-
-      if (envOptions.release.releaseType) {
-        await this.project.secretEnv.decodeTempEnv();
-
-        const everythingDecoded =
-          await this.project.secretEnv.everyTempVariableDecoded();
-
-        if (!everythingDecoded) {
-          const tryAgain = await UtilsTerminal.confirm({
-            message: `Something went wrong with encoding... try again ? (or skip) `,
-            defaultValue: false,
-          });
-          if (tryAgain) {
-            continue;
-          }
-        }
-      }
-      break;
-    }
     //#endregion
   }
   //#endregion
 
   //#region private methods  / abs path to env ts
-  private get absPathToEnvTs(): string {
+  public get absPathToEnvTs(): string {
     return crossPlatformPath([this.project.location, envTs]);
   }
 
-  private get absPathToEnvTsInEnvTemp(): string {
+  public get absPathToEnvTsInEnvTemp(): string {
     return crossPlatformPath([this.project.location, tmpEnvFolder, envTs]);
   }
   //#endregion

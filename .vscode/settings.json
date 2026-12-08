@@ -247,5 +247,6 @@
     "tsconfig.json": "plaintext"
   },
 
-  "search.followSymlinks": false
+  "search.followSymlinks": false,
+  "js/ts.tsdk.path": "node_modules/@typescript/native-preview"
 }

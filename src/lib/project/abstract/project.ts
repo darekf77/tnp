@@ -45,6 +45,8 @@ import { EnvOptions, ReleaseType } from '../../options';
 
 import type { EnvironmentConfig } from './artifacts/__helpers__/environment-config/environment-config';
 import { ArtifactManager } from './artifacts/artifacts-manager';
+import { DocsLibraryGenrator } from './artifacts/docs-webapp/docs-library-generator';
+import { CliMigrations } from './cli-migrations';
 import { CloudFlarePorjectsUtils } from './cloud-flare-projects/cloud-flare-projects.utils';
 import { FileFoldersOperations } from './file-folders-operations';
 import type { Framework } from './framework';
@@ -70,7 +72,6 @@ import { DevMode } from './taon-worker/dev-mode/dev-mode.models';
 import { DevModeUtils } from './taon-worker/dev-mode/dev-mode.utils';
 import { TaonJson } from './taonJson';
 import { Vscode } from './vscode-helper';
-import { DocsLibraryGenrator } from './artifacts/docs-webapp/docs-library-generator';
 //#endregion
 
 // @ts-ignore TODO weird inheritance problem
@@ -144,7 +145,10 @@ export class Project extends BaseProject<Project, CoreModels.LibType> {
   public readonly environmentConfig: EnvironmentConfig;
 
   public readonly refactor: Refactor;
+
   public readonly docsGen: DocsLibraryGenrator;
+
+  public readonly cliMigrations: CliMigrations;
 
   //#endregion
 
@@ -213,6 +217,8 @@ export class Project extends BaseProject<Project, CoreModels.LibType> {
     this.refactor = new Refactor(this);
 
     this.docsGen = new DocsLibraryGenrator(this);
+
+    this.cliMigrations = new CliMigrations(this);
 
     Project.ins.add(this);
   }
@@ -323,9 +329,14 @@ ${notVerfiedDeps.map(c => `- ${c}`).join('\n')}
       skipProjectsNames = this.children.map(c => c.nameForNpmPackage);
     }
     if (this.watcher.isTaonLightWatcherMode) {
-      await this.taonBuildObserver.leader.takeLeadOfBuilding({
-        skipProjectsNames,
-      });
+      if (this.framework.isStandaloneProject) {
+        await this.taonBuildObserver.leader.takeLeadOfBuilding({
+          skipProjectsNames,
+        });
+      }
+      if (this.framework.isContainer) {
+        // TODO @LAST trigger lead build of current lead project
+      }
     }
 
     if (!buildOptions.build.watch && !!buildOptions.release.targetArtifact) {
