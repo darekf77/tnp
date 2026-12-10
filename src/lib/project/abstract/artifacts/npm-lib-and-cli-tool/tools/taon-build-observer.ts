@@ -568,12 +568,12 @@ ERROR: ${this.buildStatusInfo['websql-watcher-error'] ? `${this.buildStatusInfo[
   start(envOptions: EnvOptions): void {
     //#region @backendFunc
     this.buildOptions = envOptions;
-    Helpers.info(`
+//     Helpers.info(`
 
-      USING TAON NEW BUILD MODE
-(to use old add flag ${oldBuildModePrefix} or short version ${oldBuildModePrefixShort})
+//       USING TAON NEW BUILD MODE
+// (to use old add flag ${oldBuildModePrefix} or short version ${oldBuildModePrefixShort})
 
-      `);
+//       `);
     this.leader.recreateNotifiers();
 
     //#region handle code changes
