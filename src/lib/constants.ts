@@ -23,6 +23,19 @@ import { DeploymentReleaseData } from './project/abstract/taon-worker/deployment
 // import type { Project } from './project/abstract/project';
 //#endregion
 
+export const buildArgs = {
+  build: 'build',
+  buildWatch: 'build:watch',
+  app: 'app',
+  appNormal: 'app:normal',
+  appWebsql: 'app:websql',
+  appCloudflare: 'app:cloudflare',
+  appElectron: 'app:electron',
+  release: 'release',
+  releaseLocal: 'release:local',
+  releaseAutp: 'release:auto',
+};
+
 export const whatToLinkFromCore: 'src' | 'src/lib' = 'src/lib';
 // export const whatToLinkFromCore: 'src' | 'src/lib' = 'src/lib';
 

@@ -9,6 +9,8 @@ import {
 } from 'tnp-core/src';
 import { BaseFeatureForProject } from 'tnp-helpers/src';
 
+import { buildArgs } from '../../constants';
+
 import { Project } from './project';
 //#endregion
 
@@ -38,10 +40,28 @@ export class ProxyClonedProject extends BaseFeatureForProject<Project> {
 
     await this.project.fileFoldersOperations.copyProjectTo(this.tempLocation);
     Helpers.info(`Done copying`);
+    const proxyProjCwd = crossPlatformPath([
+      this.tempLocation,
+      this.project.name,
+    ]);
+    const firstArg = _.first(argsWithParams);
+    const isBuildCommand = Object.values(buildArgs).some(command => {
+      const shorthand = command
+        .split(':')
+        .map(part => part[0])
+        .join('');
+
+      return firstArg === command || firstArg === shorthand;
+    });
+    if (isBuildCommand) {
+      const proxy = this.project.ins.From(proxyProjCwd);
+      await proxy.init();
+      await proxy.secretEnv.decodeTempEnv();
+    }
 
     await UtilsExecProc.executeUntilEndOrThrow({
       command: `${config.frameworkName} ${argsWithParams}`,
-      cwd: crossPlatformPath([this.tempLocation, this.project.name]),
+      cwd: proxyProjCwd,
     });
   }
 }
