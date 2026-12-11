@@ -399,6 +399,14 @@ export class CloudFlareSubProject {
   //#endregion
 
   //#region gather migration sql
+
+  private ensureCreateTableIfNotExists(sql: string): string {
+    return sql.replace(
+      /^([ \t]*)CREATE\s+TABLE\s+(?!IF\s+NOT\s+EXISTS\b)/gim,
+      '$1CREATE TABLE IF NOT EXISTS ',
+    );
+  }
+
   /**
    * @returns all migrations sql data from running app
    */
@@ -512,7 +520,7 @@ export class CloudFlareSubProject {
     }
 
     Helpers.logInfo(`DONE GATHERING SQL DATA! `);
-    return generatedSqlFromAllContexts;
+    return this.ensureCreateTableIfNotExists(generatedSqlFromAllContexts);
     //#endregion
   }
   //#endregion
