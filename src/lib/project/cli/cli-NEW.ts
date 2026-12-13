@@ -20,6 +20,7 @@ import {
   Helpers,
   HelpersTaon,
   UtilsNpm,
+  UtilsTypescript,
   UtilsVSCode,
 } from 'tnp-helpers/src';
 import { BaseCommandLineFeature } from 'tnp-helpers/src';
@@ -688,7 +689,12 @@ export class $New extends BaseCli {
     });
     //#endregion
 
-    // TODO @LAST
+    if (repoBasename === 'baseline') {
+      const envContent = project.readFile('env.ts');
+      const resetContent = UtilsTypescript.resetEncryptedEnvValues(envContent);
+      project.writeFile('env.ts', resetContent);
+    }
+
     //#endregion
   }
   //#endregion
