@@ -28,6 +28,7 @@ import { fileName } from 'tnp-core/src';
 import { taonRepoPathUserInUserDirFn } from 'tnp-core/src';
 import { Helpers, BaseProjectResolver, HelpersTaon } from 'tnp-helpers/src';
 
+import { lastTagToCheckoutForCurrentTaonCliVersion } from '../../app-utils';
 import {
   CURRENT_PACKAGE_TAON_VERSION,
   CURRENT_PACKAGE_VERSION,
@@ -493,7 +494,7 @@ export class TaonProjectResolve extends BaseProjectResolver<Project> {
     // TODO remove ? taon-containers gonna be constantly update and
     // no need for checking out specific tag
 
-    const tagToCheckout = this.taonTagToCheckoutForCurrentCliVersion(cwd);
+    const tagToCheckout = lastTagToCheckoutForCurrentTaonCliVersion(cwd, this);
     const currentBranch = HelpersTaon.git.currentBranchName(cwd);
 
     Helpers.taskStarted(
@@ -756,26 +757,6 @@ export class TaonProjectResolve extends BaseProjectResolver<Project> {
       },
     };
     return result;
-    //#endregion
-  }
-  //#endregion
-
-  //#region angular major version for current cli
-  angularMajorVersionForCurrentCli(): number {
-    //#region @backendFunc
-    return Number(CURRENT_PACKAGE_VERSION.split('.')[0]);
-    //#endregion
-  }
-  //#endregion
-
-  //#region taon tag to checkout for current cli version
-  taonTagToCheckoutForCurrentCliVersion(cwd: string): string {
-    //#region @backendFunc
-    const ngVer = this.angularMajorVersionForCurrentCli();
-    const lastTagForVer = (
-      this.From(cwd) as Project
-    ).git.lastTagNameForMajorVersion(ngVer);
-    return lastTagForVer;
     //#endregion
   }
   //#endregion

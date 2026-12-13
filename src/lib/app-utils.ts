@@ -19,6 +19,10 @@ import {
 import { UtilsTypescript } from 'tnp-helpers/src';
 
 import {
+  CURRENT_PACKAGE_VERSION,
+  CURRENT_TAON_ANGULAR_VERSION_NUM,
+} from './build-info._auto-generated_';
+import {
   assetsFor,
   assetsFromNgProj,
   assetsFromNpmPackage,
@@ -47,6 +51,7 @@ import {
 } from './constants';
 import { EnvOptions, ReleaseArtifactTaon, ReleaseType } from './options';
 import type { Project } from './project/abstract/project';
+import { TaonProjectResolve } from './project/abstract/project-resolve';
 //#endregion
 
 //#region remove comments from scss file
@@ -413,6 +418,18 @@ export function readonlyForUserFiles(pathToFile: string): boolean {
   ].some(fn => {
     return fn(pathToFile);
   });
+}
+
+export function lastTagToCheckoutForCurrentTaonCliVersion(
+  cwd: string,
+  taonProjectResolve: TaonProjectResolve,
+): string {
+  //#region @backendFunc
+  const lastTagForVer = (
+    taonProjectResolve.From(cwd) as Project
+  ).git.lastTagNameForMajorVersion(CURRENT_TAON_ANGULAR_VERSION_NUM);
+  return lastTagForVer;
+  //#endregion
 }
 
 export function oldFiles(): string[] {

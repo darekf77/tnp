@@ -532,6 +532,34 @@ export class $New extends BaseCli {
 
     const clonedBaselineProj = project.ins.From([repoRoot, repoBasename]);
 
+    if (repoBasename === 'baseline') {
+      //#region reset clonded baseline to latest tag
+      const tagToCheckout =
+        clonedBaselineProj.lastTagToCheckoutForCurrentTaonCliVersion();
+      const currentBranch = clonedBaselineProj.git.currentBranchName;
+
+      Helpers.taskStarted(
+        `Checking out latest tag ${tagToCheckout} for baseline...`,
+      );
+      if (currentBranch !== tagToCheckout) {
+        try {
+          clonedBaselineProj
+            .run(
+              `git reset --hard && git clean -df && git checkout ${tagToCheckout}`,
+            )
+            .sync();
+        } catch (error) {
+          console.log(error);
+          Helpers.error(
+            `[${config.frameworkName} ERROR Not able to checkout latest tag of baseline`,
+            false,
+            true,
+          );
+        }
+      }
+      //#endregion
+    }
+
     project.removeFolderByRelativePath('src');
 
     UtilsFilesFoldersSync.copy(

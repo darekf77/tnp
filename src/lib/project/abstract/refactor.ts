@@ -12,7 +12,11 @@ import { _, CoreModels, crossPlatformPath, path } from 'tnp-core/src';
 import { Helpers, UtilsTypescript } from 'tnp-helpers/src';
 import { BaseFeatureForProject } from 'tnp-helpers/src';
 
-import { isBrowserFilePath, readonlyForUserFiles } from '../../app-utils';
+import {
+  isBrowserFilePath,
+  readonlyForUserFiles,
+} from '../../app-utils';
+import { CURRENT_PACKAGE_TAON_VERSION } from '../../build-info._auto-generated_';
 import { libFromSrc, srcMainProject } from '../../constants';
 import type { Project } from '../abstract/project';
 //#endregion
@@ -123,9 +127,8 @@ export class Refactor extends BaseFeatureForProject<Project> {
   }) {
     options = this.prepareOptions(options);
 
-    this.project.taonJson.setFrameworkVersion(
-      ('v' +
-        this.project.ins.angularMajorVersionForCurrentCli()) as CoreModels.FrameworkVersion,
+    await this.project.taonJson.setFrameworkVersion(
+      CURRENT_PACKAGE_TAON_VERSION as CoreModels.FrameworkVersion,
     );
     if (this.project.framework.isContainer) {
       await this.project.init();

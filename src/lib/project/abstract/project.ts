@@ -20,7 +20,11 @@ import {
   HelpersTaon,
 } from 'tnp-helpers/src';
 
-import { createShortName, filterChildren } from '../../app-utils';
+import {
+  createShortName,
+  filterChildren,
+  lastTagToCheckoutForCurrentTaonCliVersion,
+} from '../../app-utils';
 import {
   assetsFromTempSrc,
   binMainProject,
@@ -225,6 +229,10 @@ export class Project extends BaseProject<Project, CoreModels.LibType> {
   //#endregion
 
   //#endregion
+
+  lastTagToCheckoutForCurrentTaonCliVersion(): string {
+    return lastTagToCheckoutForCurrentTaonCliVersion(this.location, this.ins);
+  }
 
   //#region api / struct
   async struct(initOptions?: EnvOptions): Promise<void> {
