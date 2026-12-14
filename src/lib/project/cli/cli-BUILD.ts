@@ -21,15 +21,7 @@ class $Build extends BaseCli {
 
   //#region  _
   public async _(recursiveAction = false): Promise<void> {
-    await this.project.build(
-      this.params.clone({
-        release: {
-          targetArtifact: ReleaseArtifactTaon.NPM_LIB_PKG_AND_CLI_TOOL,
-        },
-        recursiveAction,
-        finishCallback: () => this._exit(),
-      }),
-    );
+    await this._lib();
   }
   //#endregion
 
