@@ -116,7 +116,10 @@ export class $Global extends BaseGlobalCommandLine<
   async updateDepsFrom() {
     //#region @backendFunc
     await this.project.packageJson.updateDepsFromArgs(this.cwd, this.args);
-    if(this.project.framework.isCoreProject && this.project.framework.isContainer) {
+    if (
+      this.project.framework.isCoreProject &&
+      this.project.framework.isContainer
+    ) {
       this.project.taonJson.updateDepsFromArgs(this.cwd, this.args);
     }
     this._exit();
@@ -881,18 +884,6 @@ export class $Global extends BaseGlobalCommandLine<
   }
   //#endregion
 
-  //#region run
-  run() {
-    //#region @backendFunc
-    Helpers.run(`node run.js`, {
-      output: true,
-      silence: false,
-    }).sync();
-    this._exit(0);
-    //#endregion
-  }
-  //#endregion
-
   //#region ps info
   async PSINFO(args: string) {
     //#region @backendFunc
@@ -1325,7 +1316,11 @@ ${this.project.children
       await (async () => {
         const projectsOfInterestStandalone = [
           this.project.framework.coreProject,
-          this.project.framework.tnpCoreContainer,
+          this.project.ins.From(
+            this.project.framework.tnpCoreContainer.pathFor(
+              `isomorphic-lib-${this.project.framework.frameworkVersion}`,
+            ),
+          ),
           this.project,
         ];
 
