@@ -113,6 +113,16 @@ export class $Global extends BaseGlobalCommandLine<
     //#endregion
   }
 
+  async updateDepsFrom() {
+    //#region @backendFunc
+    await this.project.packageJson.updateDepsFromArgs(this.cwd, this.args);
+    if(this.project.framework.isCoreProject && this.project.framework.isContainer) {
+      this.project.taonJson.updateDepsFromArgs(this.cwd, this.args);
+    }
+    this._exit();
+    //#endregion
+  }
+
   anymatch() {
     //#region @backendFunc
     // const anymatch = require('anymatch');
