@@ -316,7 +316,9 @@ export class TaonJson extends BaseFeatureForProject<Project> {
   //#region get ts docs excluded paths
   get genTsDocsExcludePaths(): string[] {
     //#region @backendFunc
-    return (this.data as Models.TaonJsonStandalone)?.genTsDocsExcludePaths || [];
+    return (
+      (this.data as Models.TaonJsonStandalone)?.genTsDocsExcludePaths || []
+    );
     //#endregion
   }
   //#endregion
@@ -408,8 +410,7 @@ export class TaonJson extends BaseFeatureForProject<Project> {
    */
   get watchBuildDependencies(): string[] {
     //#region @backendFunc
-    let res = (this.data as Models.TaonJsonStandalone)
-      ?.watchBuildDependencies;
+    let res = (this.data as Models.TaonJsonStandalone)?.watchBuildDependencies;
 
     return res || [];
     //#endregion
@@ -770,6 +771,43 @@ export class TaonJson extends BaseFeatureForProject<Project> {
     //#endregion
   }
 
+  //#region store native folder
+  get skipStoringNativeFolderInRepo(): boolean {
+    //#region @backendFunc
+    return !!(this.data as Models.TaonJsonStandalone)?.skipStoringNativeFolderInRepo;
+    //#endregion
+  }
+  //#endregion
+
+  //#region store native folder setter
+  set skipStoringNativeFolderInRepo(value: boolean) {
+    //#region @backend
+    const data = this.data as Models.TaonJsonStandalone;
+    data.skipStoringNativeFolderInRepo = value;
+    this.saveToDisk('updating skipStoringNativeFolderInRepo');
+    //#endregion
+  }
+  //#endregion
+
+  //#region use mobile native capacitor
+  get useMobileNativeCapacitor(): boolean {
+    //#region @backendFunc
+    return !!(this.data as Models.TaonJsonStandalone)?.useMobileNativeCapacitor;
+    //#endregion
+  }
+  //#endregion
+
+  //#region use mobile native capacitor setter
+  set useMobileNativeCapacitor(value: boolean) {
+    //#region @backend
+    const data = this.data as Models.TaonJsonStandalone;
+    data.useMobileNativeCapacitor = value;
+    this.saveToDisk('updating useMobileNativeCapacitor');
+    //#endregion
+  }
+  //#endregion
+
+  //#region override short name
   get overrideShortName(): string {
     //#region @backendFunc
     return (this.data as Models.TaonJsonStandalone)?.overrideShortName;
@@ -783,6 +821,25 @@ export class TaonJson extends BaseFeatureForProject<Project> {
     this.saveToDisk('updating overrideNameForClis');
     //#endregion
   }
+  //#endregion
+
+  //#region override mobile app name
+  get overrideMobileAppName(): string {
+    //#region @backendFunc
+    return (this.data as Models.TaonJsonStandalone)?.overrideMobileAppName;
+    //#endregion
+  }
+  //#endregion
+
+  //#region override mobile app name setter
+  set overrideMobileAppName(value: string) {
+    //#region @backend
+    const data = this.data as Models.TaonJsonStandalone;
+    data.overrideMobileAppName = value;
+    this.saveToDisk('updating overrideMobileAppName');
+    //#endregion
+  }
+  //#endregion
 
   set appId(value: string) {
     //#region @backend
@@ -884,6 +941,44 @@ export class TaonJson extends BaseFeatureForProject<Project> {
 
     this.setPeerDependenciesNamesForNpmLib(peerDependenciesNamesForNpmLib);
     task.done();
+    //#endregion
+  }
+  //#endregion
+
+  updateDepsFromArgs(cwd: string, args: string[]) {
+    let locations: string[] = args.join(' ').trim() === '' ? [] : args;
+
+    if (_.isArray(locations)) {
+      locations = locations.map(l => {
+        if (path.isAbsolute(l)) {
+          return path.resolve(l);
+        }
+        return path.resolve(path.join(cwd, l));
+      });
+    }
+    this.updateDepsFrom(locations);
+  }
+
+  //#region update deps from locations
+  updateDepsFrom(locations: string[]) {
+    //#region @backendFunc
+    locations.forEach(location => {
+      const packageJson = UtilsJson.readJson([
+        location,
+        config.file.package_json,
+      ]);
+      const deps = this.project.packageJson.allDepsFromPackageJson(packageJson);
+      Object.keys(deps).forEach(dep => {
+        this.data.packageJsonOverride.dependencies[dep] = deps[dep];
+
+        this.overridePackageJsonManager.updateDependency({
+          packageName: dep,
+          version: deps[dep],
+          createNewEntryIfNotExist: true,
+        });
+      });
+    });
+    this.saveToDisk('after updateDepsFrom');
     //#endregion
   }
   //#endregion

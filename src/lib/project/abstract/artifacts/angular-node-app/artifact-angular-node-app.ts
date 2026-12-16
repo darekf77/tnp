@@ -305,8 +305,10 @@ export class ArtifactAngularNodeApp extends BaseArtifact<
       this.getOutDirNodeBackendAppAbsPath(buildOptions);
 
     if (
-      buildOptions.release.releaseType === ReleaseType.LOCAL ||
-      buildOptions.release.releaseType === ReleaseType.MANUAL_TAON
+      (buildOptions.release.releaseType === ReleaseType.LOCAL ||
+        buildOptions.release.releaseType === ReleaseType.MANUAL_TAON) &&
+      buildOptions.release.targetArtifact ===
+        ReleaseArtifactTaon.ANGULAR_NODE_APP
     ) {
       await this.buildBackend(buildOptions, appDistOutBackendNodeAbsPath);
     }
@@ -669,6 +671,9 @@ export class ArtifactAngularNodeApp extends BaseArtifact<
     appDistOutBackendNodeAbsPath,
   ): Promise<void> {
     //#region @backendFunc
+    if (buildOptions.release.targetMobile) {
+      return;
+    }
     Helpers.remove(appDistOutBackendNodeAbsPath);
 
     //#region bundle code into single file

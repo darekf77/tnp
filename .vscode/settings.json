@@ -241,12 +241,11 @@
   "typescript.suggest.autoImports": false,
   "javascript.suggest.autoImports": false,
 
-  "files.associations": {
-    "**/tsconfig.json": "plaintext",
-    "**/tsconfig.*.json": "plaintext",
-    "tsconfig.json": "plaintext"
-  },
-
   "search.followSymlinks": false,
-  "js/ts.tsdk.path": "node_modules/typescript/lib"
+  "js/ts.tsdk.path": "node_modules/typescript/lib",
+  "files.associations": {
+    "tsconfig.json": "plaintext",
+    "**/tsconfig.json": "plaintext",
+    "**/tsconfig.*.json": "plaintext"
+  }
 }

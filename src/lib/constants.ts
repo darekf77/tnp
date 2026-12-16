@@ -1030,6 +1030,10 @@ export const AgentsMdMainProject = 'AGENTS.md';
 export const dotGithubCopilotInstructions = '.github/copilot-instructions.md';
 export const dotAI = '.ai';
 
+export const capacitorConfigTs = 'capacitor.config.ts';
+
+export const nativeFolder = 'native';
+
 export const indexDtsMainProject = fileName.index_d_ts;
 
 export const indexDtsNpmPackage = fileName.index_d_ts;

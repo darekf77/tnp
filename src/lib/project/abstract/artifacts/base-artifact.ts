@@ -108,6 +108,11 @@ export abstract class BaseArtifact<
    *   for external resources like for example: npm install
    */
   abstract initPartial(options: EnvOptions): Promise<EnvOptions>;
+
+  async runPartial(options: EnvOptions): Promise<EnvOptions> {
+    Helpers.error(`Not supported`, false, true);
+    return void 0 as any;
+  }
   //#endregion
 
   //#region  public abstract methods / build

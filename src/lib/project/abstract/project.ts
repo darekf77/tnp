@@ -50,6 +50,7 @@ import { EnvOptions, ReleaseType } from '../../options';
 import type { EnvironmentConfig } from './artifacts/__helpers__/environment-config/environment-config';
 import { ArtifactManager } from './artifacts/artifacts-manager';
 import { DocsLibraryGenrator } from './artifacts/docs-webapp/docs-library-generator';
+import { Capacitor } from './capacitor';
 import { CliMigrations } from './cli-migrations';
 import { CloudFlarePorjectsUtils } from './cloud-flare-projects/cloud-flare-projects.utils';
 import { FileFoldersOperations } from './file-folders-operations';
@@ -144,6 +145,8 @@ export class Project extends BaseProject<Project, CoreModels.LibType> {
 
   public readonly taonJson: TaonJson;
 
+  public readonly capacitor: Capacitor;
+
   public readonly packagesRecognition: PackagesRecognition;
 
   public readonly environmentConfig: EnvironmentConfig;
@@ -219,6 +222,8 @@ export class Project extends BaseProject<Project, CoreModels.LibType> {
         .EnvironmentConfig as typeof EnvironmentConfig)(this);
 
     this.refactor = new Refactor(this);
+
+    this.capacitor = new Capacitor(this);
 
     this.docsGen = new DocsLibraryGenrator(this);
 
@@ -758,6 +763,12 @@ ${notVerfiedDeps.map(c => `- ${c}`).join('\n')}
 
     //@ts-expect-error
     this.currentActionPort = currentActionPort;
+  }
+
+  get nameForMobileApp(): string {
+    return this.taonJson.overrideMobileAppName
+      ? this.taonJson.overrideMobileAppName
+      : this.name;
   }
 
   //#region name for npm package

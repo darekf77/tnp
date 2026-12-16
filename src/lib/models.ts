@@ -29,6 +29,8 @@ export namespace Models {
   //#region site option
   export type NewSiteType = 'default' | 'docs' | 'baseline' | 'baseline-docs';
 
+  export type MobileTarget = 'ios' | 'android';
+
   export type NewSiteOptions = {
     name?: string;
     cwd?: string;
@@ -99,6 +101,11 @@ export namespace Models {
      * IP address of taon instance where to release
      */
     taonInstanceIp?: string;
+
+    /**
+     * target for
+     */
+    targetMobile?: MobileTarget;
     /**
      * friendly name of item in auto release list configuration
      */
@@ -155,6 +162,11 @@ export namespace Models {
     overrideNpmName?: string;
 
     /**
+     * (STANDALONE) override mobile app name for build/release
+     */
+    overrideMobileAppName?: string;
+
+    /**
      * For taon-stripe-cloudflare-worker project types.
      *
      * Exmaple:
@@ -168,6 +180,16 @@ export namespace Models {
      * This is used to identify the application inside application stores,
      */
     appId?: string;
+
+    /**
+     * (STANDALONE) when true - ./native folder is not ignored in git
+     */
+    skipStoringNativeFolderInRepo?: boolean;
+
+    /**
+     * (STANDALONE) when true - mobile apps can be build and release
+     */
+    useMobileNativeCapacitor?: boolean;
 
     /**
      * (STANDALONE) Number of contexts for this project. (default 2)

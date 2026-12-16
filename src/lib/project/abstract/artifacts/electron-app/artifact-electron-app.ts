@@ -71,6 +71,7 @@ export class ArtifactElectronApp extends BaseArtifact<
       await this.artifacts.angularNodeApp.buildPartial(
         buildOptions.clone({
           build: {
+            ssr: false,
             pwa: {
               disableServiceWorker: true,
             },

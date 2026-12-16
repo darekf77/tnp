@@ -952,6 +952,17 @@ ${missingDependencies.map(d => `- ${chalk.bold(d)}`).join('\n')}`,
 
   //#endregion
 
+  //#region public methods / run
+  public async run(options: EnvOptions): Promise<void> {
+    // await this.artifact.npmLibAndCliTool.runPartial(options);
+    // await this.artifact.angularNodeApp.runPartial(options);
+    // await this.artifact.electronApp.runPartial(options);
+    await this.artifact.mobileApp.runPartial(options);
+    // await this.artifact.docsWebapp.clearPartial(options);
+    // await this.artifact.vscodePlugin.clearParrunPartial/tial(options);
+  }
+  //#endregion
+
   //#region public methods / release
   public async release(
     releaseOptions: EnvOptions,
@@ -1031,6 +1042,7 @@ ${missingDependencies.map(d => `- ${chalk.bold(d)}`).join('\n')}`,
             envNumber: worker ? worker.envNumber : item.envNumber,
             releaseType: item.releaseType || releaseOptions.release.releaseType,
             taonInstanceIp: item.taonInstanceIp,
+            targetMobile: item.targetMobile,
             askUserBeforeFinalAction: item.askUserBeforeFinalAction,
             staticPagesCustomRepoUrl: item.staticPagesCustomRepoUrl,
             workerName: item.workerName,
@@ -1145,7 +1157,23 @@ ${missingDependencies.map(d => `- ${chalk.bold(d)}`).join('\n')}`,
       !releaseOptions.release.targetArtifact ||
       releaseOptions.release.targetArtifact === ReleaseArtifactTaon.MOBILE_APP
     ) {
-      await npmLibBUild(releaseOptions);
+      await npmLibBUild(
+        releaseOptions.clone({
+          build: {
+            pwa: {
+              disableServiceWorker: true,
+            },
+            baseHref: `./`,
+          },
+          copyToManager: {
+            skip: true,
+          },
+          release: {
+            targetArtifact: ReleaseArtifactTaon.MOBILE_APP,
+          },
+        }),
+      );
+
       releaseOutput =
         await this.artifact.mobileApp.releasePartial(releaseOptions);
     }

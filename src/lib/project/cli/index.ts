@@ -8,6 +8,7 @@ import CORE from './cli-CORE';
 import DOCKER from './cli-DOCKER';
 import DOCS from './cli-DOCS';
 import ENV from './cli-ENV';
+import RUN from './cli-RUN';
 import FILE_SYNC from './cli-FILE_SYNC';
 import GENERATE from './cli-GENERATE';
 import INIT from './cli-INIT';
@@ -36,6 +37,7 @@ export default [
   OPEN,
   CLOUD,
   LANG,
+  RUN,
   BRANDING,
   VSCODE,
   NEW,

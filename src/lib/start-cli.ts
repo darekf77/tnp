@@ -431,6 +431,8 @@ export async function run(
       aw: 'app:websql',
       ae: 'app:electron',
       ac: 'app:cloudflare',
+      ri: 'run:ios',
+      ra: 'run:android',
       b: 'build:lib',
       bl: 'build:lib',
       bp: 'build:lib:prod',

@@ -73,6 +73,37 @@ export class IgnoreHide extends BaseIgnoreHideHelpers<Project> {
     ];
   }
 
+  get nativeFolders() {
+    const nativeTemporaryFiles = [
+      // Android generated configuration
+      'native/android/capacitor.settings.gradle',
+      'native/android/app/capacitor.build.gradle',
+      'native/android/app/src/main/assets/public/',
+      'native/android/app/src/main/assets/capacitor.config.json',
+      'native/android/app/src/main/assets/capacitor.plugins.json',
+      'native/android/capacitor-cordova-android-plugins/',
+      'native/android/local.properties',
+
+      // Android build caches
+      'native/android/.gradle/',
+      'native/android/build/',
+      'native/android/app/build/',
+      'native/android/.kotlin/',
+
+      // iOS generated configuration
+      'native/ios/App/CapApp-SPM/Package.swift',
+      'native/ios/App/CapApp-SPM/symlinks/',
+      'native/ios/App/App/public/',
+      'native/ios/App/App/capacitor.config.json',
+
+      // iOS build caches
+      'native/ios/App/CapApp-SPM/.build/',
+      'native/ios/App/build/',
+      'native/ios/DerivedData/',
+    ];
+    return nativeTemporaryFiles;
+  }
+
   get notIgnoredFilesAndFolderInStandaloneCoreProject(): string[] {
     if (!this.project.framework.isStandaloneProject) {
       return [];
@@ -190,6 +221,13 @@ export class IgnoreHide extends BaseIgnoreHideHelpers<Project> {
       patternsFilesFolders.push(`src/assets/generated`);
     }
 
+    if (
+      this.project.taonJson.skipStoringNativeFolderInRepo &&
+      this.project.framework.isStandaloneProject
+    ) {
+      patternsFilesFolders.push(`native`);
+    }
+
     if (!this.project.taonJson.storeLocalReleaseFilesInRepository) {
       patternsFilesFolders.push(`local_release`);
     }
@@ -275,6 +313,7 @@ export class IgnoreHide extends BaseIgnoreHideHelpers<Project> {
         ...[
           'eslint-rules',
           'eslint.config.ts',
+          'capacitor.config.ts',
           'taon-config.schema.json',
           ...this.aiFiles,
           ...this.viteIndexFiels,
@@ -303,7 +342,10 @@ export class IgnoreHide extends BaseIgnoreHideHelpers<Project> {
 
   //#region files and folders Always Ignored And hidden
   protected filesAndFoldersAlwaysIgnoredAndHidden(): string[] {
-    const filesAndFolders = [...super.filesAndFoldersAlwaysIgnoredAndHidden()];
+    const filesAndFolders = [
+      ...super.filesAndFoldersAlwaysIgnoredAndHidden(),
+      ...(this.project.framework.isStandaloneProject ? this.nativeFolders : []),
+    ];
     return filesAndFolders.filter(f => !!f) as string[];
   }
   //#endregion

@@ -202,6 +202,8 @@ class EnvOptionsBuildLib {
 }
 //#endregion
 
+class EnvOptionsRun {}
+
 class EnvOptionsBuild {
   /**
    * override output path
@@ -345,10 +347,7 @@ export interface TaonDockerContainerConfig<ENV = {}> {
    * then healthCheck function is required
    * and it will be called to check if container is healthy
    */
-  healthCheck?: (opt?: {
-    project?: Project;
-    env?: ENV;
-  }) => Promise<boolean>;
+  healthCheck?: (opt?: { project?: Project; env?: ENV }) => Promise<boolean>;
   waitUnitHealthy?: boolean;
   overrideDotEnv?: { [key in keyof ENV]: string | number | boolean };
 }
@@ -447,6 +446,8 @@ class EnvOptionsLoading {
 class EnvOptionsRelease {
   declare taonInstanceIp?: string;
 
+  declare targetMobile?: Models.MobileTarget;
+
   /**
    * new version resolve at the beginning of release process
    * and is used for all artifacts
@@ -457,7 +458,6 @@ class EnvOptionsRelease {
    * skip npm publish
    */
   declare skipDeploy?: boolean;
-
 
   declare clearDb?: boolean;
 
@@ -931,6 +931,8 @@ ${chalk.bold(options.toStringCommand(args.join(' ')))}
 
   declare build: Partial<EnvOptionsBuild>;
 
+  declare run: Partial<EnvOptionsRun>;
+
   /**
    * Use this only when you are not using SSR
    */
@@ -1000,6 +1002,8 @@ ${chalk.bold(options.toStringCommand(args.join(' ')))}
 
     this.ports = _.merge(new EnvOptionsPorts(), this.ports);
     this.init = _.merge(new EnvOptionsInit(), this.init);
+
+    this.run = _.merge(new EnvOptionsRun(), this.run);
 
     this.build = this.build || ({} as any);
     this.build.pwa = _.merge(new EnvOptionsBuildPwa(), this.build?.pwa);
@@ -1176,7 +1180,7 @@ export const EnvOptionsDummyWithAllProps = EnvOptions.from({
     releaseVersionBumpType: '-' as any,
     envName: '-' as any,
     envNumber: '-' as any,
-    clearDb:'-' as any,
+    clearDb: '-' as any,
     installLocally: '-' as any,
     removeReleaseOutputAfterLocalInstall: '-' as any,
     cli: {
@@ -1219,6 +1223,9 @@ export const EnvOptionsDummyWithAllProps = EnvOptions.from({
     additionalContainer: '-' as any,
     skipStartInOrder: '-' as any,
     skipUsingMysqlDb: '-' as any,
+  },
+  run: {
+    target: '_' as any,
   },
   build: {
     ssr: '-' as any,

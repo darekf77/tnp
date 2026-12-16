@@ -1,9 +1,16 @@
 //#region imports
 import { MagicRenamer } from 'magic-renamer/src';
-import { config, CoreModels, path, tnpPackageName } from 'tnp-core/src';
+import {
+  config,
+  CoreModels,
+  path,
+  tnpPackageName,
+  UtilsFilesFoldersSync,
+} from 'tnp-core/src';
 import { _, crossPlatformPath, UtilsTerminal } from 'tnp-core/src';
 import { BasePackageJson, Helpers, HelpersTaon } from 'tnp-helpers/src';
 
+import { capacitorConfigTs } from '../../constants';
 import { ReleaseArtifactTaon, ReleaseType } from '../../options';
 
 import { BaseCli } from './base-cli';
@@ -12,6 +19,7 @@ import { BaseCli } from './base-cli';
 // @ts-ignore TODO weird inheritance problem
 
 export class $App extends BaseCli {
+  //#region methods /
   async _() {
     //#region @backendFunc
     const choices = {
@@ -43,7 +51,9 @@ export class $App extends BaseCli {
     });
     //#endregion
   }
+  //#endregion
 
+  //#region methods / build
   private async _build({
     websql,
     electron,
@@ -71,34 +81,51 @@ export class $App extends BaseCli {
       }),
     );
   }
+  //#endregion
 
+  //#region methods / electron
   async electron() {
     await this._build({ websql: false, electron: true });
   }
+  //#endregion
 
+  //#region methods / el
   async el() {
     await this.electron();
   }
+  //#endregion
 
+  //#region methods / cf
   async cf() {
     await this.cloudflare();
   }
+  //#endregion
 
+  //#region methods / electron websql
   async electronWebsql() {
     await this._build({ websql: true, electron: true });
   }
+  //#endregion
 
+  //#region methods / websql
   async websql() {
     await this._build({ websql: true });
   }
+  //#endregion
 
+  //#region methods / cloudflare
   async cloudflare() {
     await this._build({ cloudflare: true });
   }
+  //#endregion
 
+  //#region methods / normal
   async normal() {
     await this._build({ websql: false });
   }
+  //#endregion
+
+
 }
 
 export default {
