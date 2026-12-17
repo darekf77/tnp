@@ -213,6 +213,13 @@ export class $Refactor extends BaseCli {
     this._exit();
   }
   //#endregion
+
+  async envTs() {
+    await this.project.refactor.envTs({
+      fixSpecificFile: this.firstArg,
+    });
+    this._exit();
+  }
 }
 export default {
   $Refactor: HelpersTaon.CLIWRAP($Refactor, '$Refactor'),

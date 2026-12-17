@@ -35,6 +35,7 @@ import {
   tsconfigJsonMainProject,
   tmpCutReleaseSrcDistWebsql,
   tmpCutReleaseSrcDist,
+  tsconfigJsonJsMapsMainProject,
 } from '../../../constants';
 
 import {
@@ -224,6 +225,7 @@ export abstract class BaseArtifact<
       tsconfigJsonMainProject,
       tsconfigJsonBrowserMainProject,
       tsconfigJsonIsomorphicMainProject,
+      tsconfigJsonJsMapsMainProject,
       dotNpmrcMainProject,
       dotNpmIgnoreMainProject,
       dotGitIgnoreMainProject,

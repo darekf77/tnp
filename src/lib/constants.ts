@@ -785,6 +785,8 @@ export enum TaonCommands {
 
 export const appTsFromSrc = 'app.ts';
 
+export const globalTypingsDTsSrc = 'global-typings.d.ts';
+
 export const appAutoGenDocsMd = 'app.auto-gen-docs.md';
 
 export const appAutoGenJs = 'app.auto-gen-ver.js';
@@ -999,6 +1001,8 @@ export const tsconfigBackendEsmDistJson_PROD =
 export const tsconfigForSchemaJson = 'tsconfig-for-schema.json';
 
 export const tsconfigJsonIsomorphicMainProject = 'tsconfig.isomorphic.json';
+
+export const tsconfigJsonJsMapsMainProject = 'tsconfig.jsmaps.json';
 
 export const TS_NOCHECK = '// @ts-nocheck';
 

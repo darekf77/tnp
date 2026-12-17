@@ -46,6 +46,7 @@ import {
   environmentsFolder,
   envTs,
   globalScssFromSrc,
+  globalTypingsDTsSrc,
   indexTsFromLibFromSrc,
   indexTsFromSrc,
   inspectBrkSuffix,
@@ -1375,9 +1376,9 @@ ${missingDependencies.map(d => `- ${chalk.bold(d)}`).join('\n')}`,
         fileRelativePath: [srcMainProject, appTsFromSrc],
       });
 
-      // project.framework.recreateFileFromCoreProject({
-      //   fileRelativePath: [srcMainProject, appCloudflareTsFromSrc],
-      // });
+      project.framework.recreateFileFromCoreProject({
+        fileRelativePath: [srcMainProject, globalTypingsDTsSrc],
+      });
 
       _.times(this.project.taonJson.numOfAdditionalEntrypointsForAppTs, n => {
         const entrypointArgId = n + 1;

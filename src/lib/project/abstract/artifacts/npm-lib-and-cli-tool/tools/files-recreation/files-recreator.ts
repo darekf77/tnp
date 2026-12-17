@@ -39,6 +39,7 @@ import {
   vitestConfigAngularSetup,
   vitestConfigResouecePlugin,
   esLintRuleBrowserImport,
+  tsconfigJsonJsMapsMainProject,
 } from '../../../../../../constants';
 import { vitestConfigJsonBrowserFileName } from '../../../../../../constants';
 import { EnvOptions } from '../../../../../../options';
@@ -249,6 +250,7 @@ export class FilesRecreator // @ts-ignore TODO weird inheritance problem
     if (this.project.framework.frameworkVersionAtLeast('v2')) {
       templates = [
         `${tsconfigJsonIsomorphicMainProject}${dotFileTemplateExt}`,
+        `${tsconfigJsonJsMapsMainProject}${dotFileTemplateExt}`,
         `${tsconfigJsonBrowserMainProject}${dotFileTemplateExt}`,
         ...this.project.vsCodeHelpers.__vscodeFileTemplates,
         ...templates,

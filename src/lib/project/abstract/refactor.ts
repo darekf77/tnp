@@ -12,10 +12,7 @@ import { _, CoreModels, crossPlatformPath, path } from 'tnp-core/src';
 import { Helpers, UtilsTypescript } from 'tnp-helpers/src';
 import { BaseFeatureForProject } from 'tnp-helpers/src';
 
-import {
-  isBrowserFilePath,
-  readonlyForUserFiles,
-} from '../../app-utils';
+import { isBrowserFilePath, readonlyForUserFiles } from '../../app-utils';
 import { CURRENT_PACKAGE_TAON_VERSION } from '../../build-info._auto-generated_';
 import { libFromSrc, srcMainProject } from '../../constants';
 import type { Project } from '../abstract/project';
@@ -120,6 +117,38 @@ export class Refactor extends BaseFeatureForProject<Project> {
   }
   //#endregion
 
+  //#region methods / get files for refactor
+  protected getFilesForRefactor(options?: {
+    fixSpecificFile?: string;
+  }): string[] {
+    const excludedExtensions = [
+      '.i18n.data.ts',
+      '.translation.ts',
+      '._auto-generated_.ts',
+    ];
+    const excludedFolders = ['.vscode', 'native'];
+
+    return UtilsFilesFoldersSync.getFilesFrom(
+      this.project.pathFor(srcMainProject),
+      { recursive: true, followSymlinks: false },
+    ).filter(filePath => {
+      const normalizedPath = crossPlatformPath(filePath);
+      const relativePath = crossPlatformPath(
+        path.relative(this.project.pathFor(''), normalizedPath),
+      );
+      const folders = relativePath.split('/').slice(0, -1);
+
+      return (
+        (!options?.fixSpecificFile ||
+          normalizedPath === crossPlatformPath(options.fixSpecificFile)) &&
+        !readonlyForUserFiles(filePath) &&
+        !excludedExtensions.some(ext => normalizedPath.endsWith(ext)) &&
+        !excludedFolders.some(folder => folders.includes(folder))
+      );
+    });
+  }
+  //#endregion
+
   //#region ALL
   async ALL(options?: {
     initingFromParent?: boolean;
@@ -149,7 +178,7 @@ export class Refactor extends BaseFeatureForProject<Project> {
     await this.properStandaloneNg19(options);
     await this.eslint(options);
     await this.importsWrap(options);
-
+    await this.envTs(options);
     await this.prettier(options);
     this.project.vsCodeHelpers.toogleFilesVisibilityInVscode({
       action: 'hide-files',
@@ -215,10 +244,7 @@ export class Refactor extends BaseFeatureForProject<Project> {
       return lines.join('\n').trim();
     };
 
-    UtilsFilesFoldersSync.getFilesFrom(this.project.pathFor(srcMainProject), {
-      recursive: true,
-      // followSymlinks: false TODO ? maybe ?
-    })
+    this.getFilesForRefactor(options)
       .filter(f => {
         return (
           (f.endsWith('.ts') || f.endsWith('.tsx')) && isBrowserFilePath(f)
@@ -245,13 +271,7 @@ export class Refactor extends BaseFeatureForProject<Project> {
     options = this.prepareOptions(options);
     Helpers.info(`Changing css to scss replacer.`);
 
-    Helpers.getFilesFrom(this.project.pathFor(srcMainProject), {
-      recursive: true,
-      followSymlinks: false,
-    }).forEach(f => {
-      if (options.fixSpecificFile && f !== options.fixSpecificFile) {
-        return;
-      }
+    this.getFilesForRefactor(options).forEach(f => {
       const tsFile = crossPlatformPath([
         path.dirname(f),
         path.basename(f).replace('.css', '.ts'),
@@ -322,13 +342,7 @@ export class Refactor extends BaseFeatureForProject<Project> {
     options = this.prepareOptions(options);
     Helpers.info(`Setting proper standalone property for ng19+...`);
 
-    Helpers.getFilesFrom(this.project.pathFor(srcMainProject), {
-      recursive: true,
-      followSymlinks: false,
-    }).forEach(f => {
-      if (options.fixSpecificFile && f !== options.fixSpecificFile) {
-        return;
-      }
+    this.getFilesForRefactor(options).forEach(f => {
       if (f.endsWith('.ts')) {
         let content = Helpers.readFile(f);
         const fixedComponent =
@@ -350,26 +364,18 @@ export class Refactor extends BaseFeatureForProject<Project> {
     options = this.prepareOptions(options);
     Helpers.info(`Wrapping first imports with imports region...`);
 
-    UtilsFilesFoldersSync.getFilesFrom(this.project.pathFor(srcMainProject), {
-      recursive: true,
-      followSymlinks: false,
-    })
-      .filter(f => !readonlyForUserFiles(f))
-      .forEach(f => {
-        if (options.fixSpecificFile && f !== options.fixSpecificFile) {
-          return;
+    this.getFilesForRefactor(options).forEach(f => {
+      if (f.endsWith('.ts')) {
+        let content = Helpers.readFile(f);
+        const fixedComponent = formatRegions(
+          UtilsTypescript.wrapFirstImportsInImportsRegion(content),
+        );
+        if (fixedComponent.trim() !== content.trim()) {
+          Helpers.info(`Fixing imports region in ${f}`);
+          Helpers.writeFile(f, fixedComponent);
         }
-        if (f.endsWith('.ts')) {
-          let content = Helpers.readFile(f);
-          const fixedComponent = formatRegions(
-            UtilsTypescript.wrapFirstImportsInImportsRegion(content),
-          );
-          if (fixedComponent.trim() !== content.trim()) {
-            Helpers.info(`Fixing imports region in ${f}`);
-            Helpers.writeFile(f, fixedComponent);
-          }
-        }
-      });
+      }
+    });
     Helpers.taskDone(`Done wrapping first imports with region...`);
     //#endregion
   }
@@ -381,26 +387,18 @@ export class Refactor extends BaseFeatureForProject<Project> {
     options = this.prepareOptions(options);
     Helpers.info(`Flattening imports...`);
 
-    UtilsFilesFoldersSync.getFilesFrom(this.project.pathFor(srcMainProject), {
-      recursive: true,
-      followSymlinks: false,
-    })
-      .filter(f => !readonlyForUserFiles(f))
-      .forEach(f => {
-        if (options.fixSpecificFile && f !== options.fixSpecificFile) {
-          return;
+    this.getFilesForRefactor(options).forEach(f => {
+      if (f.endsWith('.ts')) {
+        let content = Helpers.readFile(f);
+        const fixedComponent = formatRegions(
+          UtilsTypescript.transformFlatImports(content, TAON_FLATTEN_MAPPING),
+        );
+        if (fixedComponent.trim() !== content.trim()) {
+          Helpers.info(`Fixing imports region in ${f}`);
+          Helpers.writeFile(f, fixedComponent);
         }
-        if (f.endsWith('.ts')) {
-          let content = Helpers.readFile(f);
-          const fixedComponent = formatRegions(
-            UtilsTypescript.transformFlatImports(content, TAON_FLATTEN_MAPPING),
-          );
-          if (fixedComponent.trim() !== content.trim()) {
-            Helpers.info(`Fixing imports region in ${f}`);
-            Helpers.writeFile(f, fixedComponent);
-          }
-        }
-      });
+      }
+    });
     Helpers.taskDone(`Done flattening imports...`);
     //#endregion
   }
@@ -415,13 +413,7 @@ export class Refactor extends BaseFeatureForProject<Project> {
     ];
     options = this.prepareOptions(options);
     Helpers.info(`Fixing taon class names...`);
-    Helpers.getFilesFrom(this.project.pathFor(srcMainProject), {
-      recursive: true,
-      followSymlinks: false,
-    }).forEach(f => {
-      if (options.fixSpecificFile && f !== options.fixSpecificFile) {
-        return;
-      }
+    this.getFilesForRefactor(options).forEach(f => {
       if (f.endsWith('.ts')) {
         let content = Helpers.readFile(f);
         let fixedComponent = content;
@@ -456,16 +448,9 @@ export class Refactor extends BaseFeatureForProject<Project> {
     const task = Helpers.actionStarted(
       `Adding websql regions for entites class decorators..`,
     );
-    UtilsFilesFoldersSync.getFilesFrom(this.project.pathFor(srcMainProject), {
-      recursive: true,
-      followSymlinks: false,
-    })
+    this.getFilesForRefactor(options)
       .filter(f => f.endsWith('.entity.ts'))
       .forEach(f => {
-        if (options.fixSpecificFile && f !== options.fixSpecificFile) {
-          return;
-        }
-
         let content = UtilsFilesFoldersSync.readFile(f);
         const fixedRegions =
           UtilsTypescript.wrapContentClassMembersDecoratorsWithRegion(
@@ -523,7 +508,7 @@ export class Refactor extends BaseFeatureForProject<Project> {
     //#endregion
 
     //#region fix imports
-    allFiles
+    this.getFilesForRefactor(options)
       .filter(f => f.startsWith(baseLibPath + '/'))
       .map(f => {
         const content = Helpers.readFile(f);
@@ -615,20 +600,11 @@ export class Refactor extends BaseFeatureForProject<Project> {
     const allSymbolsWithPathsAsValue: Record<string, string> = {};
 
     //#region gather all files
-    const allFiles = UtilsFilesFoldersSync.getFilesFrom(
-      this.project.pathFor(srcMainProject),
-      {
-        followSymlinks: false,
-        recursive: true,
-      },
-    );
+    const allFiles = this.getFilesForRefactor(options);
     //#endregion
 
     allFiles.forEach(f => {
       if (!f.endsWith('.ts')) {
-        return;
-      }
-      if (options.fixSpecificFile && f !== options.fixSpecificFile) {
         return;
       }
       let content = Helpers.readFile(f);
@@ -644,4 +620,12 @@ export class Refactor extends BaseFeatureForProject<Project> {
     //#endregion
   }
   //#endregion
+
+  envTs(options: { fixSpecificFile?: string }) {
+    const task = Helpers.actionStarted(`Changing env.ts`);
+    let envTsContent = this.project.readFile('env.ts');
+    envTsContent = UtilsTypescript.refactorEnvToSatisfies(envTsContent);
+    this.project.writeFile('env.ts', envTsContent);
+    task.done();
+  }
 }

@@ -443,6 +443,17 @@ ${THIS_IS_GENERATED_INFO_COMMENT}`,
       );
     }
 
+    this.project.writeFile(
+      `${srcMainProject}/${libFromImport}/${TaonGeneratedFolders.ENV_FOLDER}/index.ts`,
+      `${THIS_IS_GENERATED_INFO_COMMENT}
+${'exp' + 'ort'} * from './env.angular-node-app';
+${'exp' + 'ort'} * from './env.electron-app';
+${'exp' + 'ort'} * from './env.mobile-app';
+${'exp' + 'ort'} * from './env.npm-lib-and-cli-tool';
+${'exp' + 'ort'} * from './env.vscode-plugin';
+${THIS_IS_GENERATED_INFO_COMMENT}`,
+    );
+
     //#endregion
   }
   //#endregion

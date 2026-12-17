@@ -25,6 +25,7 @@ import {
   tsconfigBackendDistJson,
   tsconfigBackendDistJson_PROD,
   tsconfigBackendEsmDistJson,
+  tsconfigJsonJsMapsMainProject,
 } from '../../../../../../../constants';
 import { Models } from '../../../../../../../models';
 import { EnvOptions } from '../../../../../../../options';
@@ -132,7 +133,7 @@ export class BackendCompilation {
 
     const commandMaps =
       `${tscTool} --outDir ${nocutsrcFolder} ${watchModeJsMaps ? '-w' : ''}   ` +
-      `   ${common} `;
+      `  --project ${tsconfigJsonJsMapsMainProject} ${common} `;
 
     const taonActionFromParentName = GlobalStorage.get(taonActionFromParent);
 

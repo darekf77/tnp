@@ -1431,6 +1431,43 @@ export class BrowserCodeCut {
 
   //#endregion
 
+  //#region private / methods & getters / replace special env to constants
+
+  private replaceEnvAccess(content: string, envImportPath = './env'): string {
+    return content.replace(
+      /\bawait\s+(ENV_[A-Z][A-Z0-9_]*)(\s*\.\s*[\w$]+)+(?:\s*\(\s*\))?/g,
+      (match: string, envName: string) => {
+        const properties = Array.from(
+          match.matchAll(/\.\s*([\w$]+)/g),
+          m => m[1],
+        );
+        const moduleNameLower = envName.replace(/^ENV_/, '').toLowerCase();
+
+        const moduleName = moduleNameLower.replace(/_/g, '-');
+
+        const exportName = [
+          envName,
+          ...properties.map(property => property.toUpperCase()),
+        ].join('_');
+
+        return `(await import('${envImportPath}/env.${moduleName}')).${exportName}`;
+      },
+    );
+  }
+
+  replaceSpecialEnvToCnstants(content: string, absFilePath: string): string {
+    const howMuchBack = this.relativePath.split('/').length - 1;
+    const back =
+      howMuchBack === 0
+        ? './'
+        : _.times(howMuchBack)
+            .map(() => '../')
+            .join('');
+
+    return this.replaceEnvAccess(content, `${back}lib/env`);
+  }
+  //#endregion
+
   //#region private / methods & getters / change content before saving file
   private changeNpmNameToLocalLibNamePath(
     content: string,
@@ -1451,6 +1488,8 @@ export class BrowserCodeCut {
         return content;
       }
     }
+
+    content = this.replaceSpecialEnvToCnstants(content, absFilePath);
 
     // this.debug && console.log('-------------START----------------');
     // const typeOfOp = options.isBrowser

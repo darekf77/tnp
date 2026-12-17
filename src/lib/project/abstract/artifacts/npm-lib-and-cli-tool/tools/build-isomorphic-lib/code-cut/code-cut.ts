@@ -6,6 +6,7 @@ import { crossPlatformPath, fse, path, _ } from 'tnp-core/src';
 
 import { isTestFile } from '../../../../../../../app-utils';
 import {
+  globalTypingsDTsSrc,
   srcMainProject,
   TaonGeneratedFiles,
 } from '../../../../../../../constants';
@@ -44,7 +45,11 @@ export class CodeCut {
       return false;
     }
 
-    // console.log({ relativePath })
+    if (relativePath?.startsWith(globalTypingsDTsSrc)) {
+      return false;
+    }
+
+    // console.log({ relativePath });
     return (
       path.basename(relativePath).search(PREFIXES.BASELINE) === -1 &&
       path.basename(relativePath).search(PREFIXES.DELETED) === -1 &&

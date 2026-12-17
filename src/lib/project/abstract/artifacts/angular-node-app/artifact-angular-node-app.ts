@@ -84,6 +84,7 @@ import {
   tmpSrcDist,
   tmpSrcDistWebsql,
   tsconfigJsonIsomorphicMainProject,
+  tsconfigJsonJsMapsMainProject,
 } from '../../../../constants';
 import {
   Development,
@@ -446,6 +447,15 @@ export class ArtifactAngularNodeApp extends BaseArtifact<
         tmpAppForDistRelativePath,
         srcNgProxyProject,
         tsconfigJsonIsomorphicMainProject,
+      ]),
+    );
+
+     Helpers.createSymLink(
+      this.project.pathFor(tsconfigJsonJsMapsMainProject),
+      this.project.pathFor([
+        tmpAppForDistRelativePath,
+        srcNgProxyProject,
+        tsconfigJsonJsMapsMainProject,
       ]),
     );
 

@@ -391,5 +391,25 @@ export class IgnoreHide extends BaseIgnoreHideHelpers<Project> {
   }
   //#endregion
 
+  //#region before wriing git ignore files
+  beforeWriteGitIgnoreFiles(): string[] {
+    let files = super.beforeWriteGitIgnoreFiles();
+    const isContainter = this.project.framework.isContainer;
+    const isStandalone = this.project.framework.isStandaloneProject;
+    const isCoreProject = this.project.framework.isCoreProject;
+    // console.log({ files });
+    files = files.filter(f => {
+      if ((isContainter || isCoreProject) && f.includes('tsconfig*')) {
+        return false;
+      }
+      if (isStandalone && isCoreProject && f.startsWith('native/')) {
+        return false;
+      }
+      return true;
+    });
+    return files;
+  }
+  //#endregion
+
   //#endregion
 }
