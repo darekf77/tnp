@@ -1435,22 +1435,30 @@ export class BrowserCodeCut {
 
   private replaceEnvAccess(content: string, envImportPath = './env'): string {
     return content.replace(
-      /\bawait\s+(ENV_[A-Z][A-Z0-9_]*)(\s*\.\s*[\w$]+)+(?:\s*\(\s*\))?/g,
-      (match: string, envName: string) => {
-        const properties = Array.from(
-          match.matchAll(/\.\s*([\w$]+)/g),
-          m => m[1],
-        );
-        const moduleNameLower = envName.replace(/^ENV_/, '').toLowerCase();
+      /\bawait\s+(ENV_[A-Z][A-Z0-9_]*)((?:\s*\.\s*[\w$]+)+)(\s*\(\s*\))?/g,
+      (
+        match: string,
+        envName: string,
+        propertyPath: string,
+        functionCall?: string,
+      ) => {
+        const properties = propertyPath
+          .split('.')
+          .map(property => property.trim())
+          .filter(Boolean);
 
-        const moduleName = moduleNameLower.replace(/_/g, '-');
+        const moduleName = _.kebabCase(envName.replace(/^ENV_/, ''));
 
         const exportName = [
           envName,
-          ...properties.map(property => property.toUpperCase()),
+          ...properties.map(property => _.snakeCase(property).toUpperCase()),
         ].join('_');
 
-        return `(await import('${envImportPath}/env.${moduleName}')).${exportName}`;
+        const importExpression = `(await import('${envImportPath}/env.${moduleName}')).${exportName}`;
+
+        return functionCall
+          ? `(await ${importExpression}())`
+          : importExpression;
       },
     );
   }
