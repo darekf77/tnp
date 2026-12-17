@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { fse, path, child_process, crossPlatformPath } from 'tnp-core/src';
-import { Helpers } from 'tnp-core/src';
+import { Helpers, UtilsTerminal } from 'tnp-core/src';
 
 import { Project } from './project';
 
@@ -43,36 +43,44 @@ export class CoreContainerSync {
     this.validateSyncRef();
 
     try {
-      // this.backupTargetChanges();
-      try {
-        this.runGit(['reset', '--hard']);
-      } catch (error) {}
-
-      try {
-        this.runGit(['clean', '-fd']);
-      } catch (error) {}
-
-      if (
-        this.source.git.lastCommitMessage() ===
-          this.target.git.lastCommitMessage() &&
-        this.source.git.lastCommitHash() !== this.target.git.lastCommitHash()
-      ) {
-        try {
-          this.runGit(['reset', '--hard', 'HEAD~1']);
-        } catch (error) {}
-      }
-
       this.fetchSourceHistory();
 
       const commonCommit = this.getCommonCommit();
 
       Helpers.info(`Common commit: ${commonCommit}`);
 
-      if (this.hasTargetOnlyCommits()) {
-        return;
+      const forceUpdate = this.hasTargetOnlyCommits();
+
+      if (forceUpdate) {
+        const action = await UtilsTerminal.select({
+          question:
+            'Would you like to force update the Taon container from TNP?',
+          choices: [
+            { name: 'No, skip synchronization', value: 'skip' },
+            {
+              name: 'Yes, replace target history and discard local changes and untracked files',
+              value: 'force',
+            },
+          ],
+        });
+
+        if (action !== 'force') {
+          Helpers.info('Core container synchronization skipped.');
+          return;
+        }
+
+        const backup = `taon-sync-backup-${randomUUID()}`;
+        this.runGit(['branch', backup, 'HEAD']);
+        Helpers.info(`Previous Taon commit saved on branch ${backup}`);
       }
 
-      this.syncCommittedHistory();
+      this.runGit(['reset', '--hard', forceUpdate ? this.syncRef : 'HEAD']);
+      this.runGit(['clean', '-fd']);
+
+      if (!forceUpdate) {
+        this.syncCommittedHistory();
+      }
+
       this.syncUncommittedSourceChanges();
 
       this.synchronizationCompleted = true;
@@ -347,9 +355,7 @@ export class CoreContainerSync {
     }
 
     Helpers.warn(
-      `Please update from git your local ` +
-        `tnp taon-containers. ` +
-        `Core container has ${commits.length} ` +
+      `Taon core container has ${commits.length} ` +
         `commit(s) not present in TNP core container.`,
     );
 
