@@ -10,6 +10,7 @@ import { Helpers } from 'tnp-core/src';
 import { CoreModels, _, crossPlatformPath } from 'tnp-core/src';
 
 import { DOCKER_TEMPLATES } from './constants';
+import { EnvOptionsRequiredKeys } from './env-optoins-required-keys';
 import { Models } from './models';
 import type { Project } from './project/abstract/project';
 
@@ -671,10 +672,7 @@ class EnvOptionsContainer {
 //#endregion
 
 export class EnvOptions<
-  ENV_CONFIG = Record<
-    string,
-    string | number | boolean | null | (() => string)
-  >,
+  ENV_CONFIG extends EnvOptionsRequiredKeys = EnvOptionsRequiredKeys,
 > {
   //#region static / from
 
