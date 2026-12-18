@@ -1089,6 +1089,8 @@ export interface TaonVerifiedBuild {
 
 export const baseHrefDocsGen = 'baseHref';
 
+export const baselineProjectName = 'baseline';
+
 export const routes = TaonTempRoutesFolder;
 
 export const databases = TaonTempDatabasesFolder;

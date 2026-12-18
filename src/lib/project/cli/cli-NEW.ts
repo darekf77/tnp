@@ -1,7 +1,9 @@
 //#region imports
+import { MagicRenamer, RenameRule } from 'magic-renamer/src';
 import {
   config,
   LibTypeEnum,
+  tnpPackageName,
   UtilsFilesFoldersSync,
   UtilsTempFolder,
   UtilsTerminal,
@@ -27,6 +29,7 @@ import { BaseCommandLineFeature } from 'tnp-helpers/src';
 import { PackageJson } from 'type-fest';
 
 import {
+  baselineProjectName,
   DEFAULT_FRAMEWORK_VERSION,
   MESSAGES,
   packageJsonMainProject,
@@ -40,7 +43,6 @@ import { Project } from '../abstract/project';
 import { TaonJson } from '../abstract/taonJson';
 
 import { BaseCli } from './base-cli';
-import { MagicRenamer, RenameRule } from 'magic-renamer/src';
 //#endregion
 
 export class $New extends BaseCli {
@@ -523,16 +525,51 @@ export class $New extends BaseCli {
     });
     const repoUrl = `https://github.com/taon-dev/${repoBasename}.git`;
 
-    await HelpersTaon.git.clone({
-      cwd: repoRoot,
-      url: repoUrl,
-      override: true,
-      destinationFolderName: repoBasename,
-    });
+    let useLocalRepoOfBaseline = false;
+    if (
+      repoBasename === 'baseline' &&
+      config.frameworkName === tnpPackageName &&
+      this.ins?.Tnp?.location
+    ) {
+      useLocalRepoOfBaseline = await UtilsTerminal.confirm({
+        message: 'Use local project repo of @taon-dev/baseline ?',
+        defaultValue: true,
+      });
+    }
+    if (useLocalRepoOfBaseline) {
+      const localBaselineNextToTnp: Project = this.ins.From(
+        this.ins.Tnp.pathFor(`../${baselineProjectName}`),
+      );
+      Helpers.remove([repoRoot, repoBasename]);
+      try {
+        Helpers.mkdirp(crossPlatformPath([repoRoot, repoBasename]));
+      } catch (error) {}
+
+      await localBaselineNextToTnp.fileFoldersOperations?.copyProjectTo(
+        crossPlatformPath([repoRoot]),
+      );
+
+      // UtilsFilesFoldersSync.copy(
+      //   this.ins.Tnp.pathFor(`../${baselineProjectName}`),
+      //   crossPlatformPath([repoRoot, repoBasename]),
+      //   {
+      //     recursive: true,
+      //     copySymlinksAsFiles: false,
+      //     overwrite: true,
+      //   },
+      // );
+    } else {
+      await HelpersTaon.git.clone({
+        cwd: repoRoot,
+        url: repoUrl,
+        override: true,
+        destinationFolderName: repoBasename,
+      });
+    }
 
     const clonedBaselineProj = project.ins.From([repoRoot, repoBasename]);
 
-    if (repoBasename === 'baseline') {
+    if (repoBasename === 'baseline' && !useLocalRepoOfBaseline) {
       //#region reset clonded baseline to latest tag
       const tagToCheckout =
         clonedBaselineProj.lastTagToCheckoutForCurrentTaonCliVersion();
@@ -571,9 +608,25 @@ export class $New extends BaseCli {
         copySymlinksAsFiles: false,
       },
     );
+
+    // if (
+    //   repoBasename === 'baseline' &&
+    //   config.frameworkName === tnpPackageName
+    // ) {
+    //   UtilsFilesFoldersSync.copy(
+    //     clonedBaselineProj.pathFor('sub-projects'),
+    //     project.pathFor('sub-projects'),
+    //     {
+    //       recursive: true,
+    //       overwrite: true,
+    //       copySymlinksAsFiles: false,
+    //     },
+    //   );
+    // }
+
     Helpers.info(`
 
-      CLONED ${crossPlatformPath([repoRoot, repoBasename])}
+      CLONED(use local baseline: ${useLocalRepoOfBaseline}) ${crossPlatformPath([repoRoot, repoBasename])}
 
       `);
     // Helpers.remove([repoRoot, repoBasename]);
