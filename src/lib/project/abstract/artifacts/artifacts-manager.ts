@@ -149,6 +149,10 @@ export class ArtifactManager {
     this.project.removeFile([TaonGeneratedFiles.BUILD_STATUS_MD]);
     this.project.remove(`src/lib/env`);
 
+    this.project.removeFile(`env.js`);
+    this.project.removeFile(`env.js.map`);
+    this.project.removeFile(`env.d.ts`);
+
     if (!this.project.framework.isCoreProject) {
       this.project.removeFolderByRelativePath(dotAI);
     }
