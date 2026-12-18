@@ -56,9 +56,28 @@ import { TaonProjectsWorker } from './taon-worker/taon.worker';
 
 // @ts-ignore TODO weird inheritance problem
 export class TaonProjectResolve extends BaseProjectResolver<Project> {
+  //#region fields
   taonProjectsWorker: TaonProjectsWorker;
 
+  public readonly devBuildRepository: DevBuildRepository;
+
+  public readonly currentActionPort: number;
+
+  public readonly packagesFromWorker = new Map<
+    CoreModels.FrameworkVersion,
+    string[]
+  >();
+
   private hasResolveCoreDepsAndFolder = false;
+
+  private detected = new Map<string, string>();
+
+  public notifierIsomorphicPackages = UtilsWaitNotifier.getNotifier({
+    // max 3 minutes to finish build part
+    exitTimeoutMs: 30 * 1000,
+  });
+
+  //#endregion
 
   //#region constructor
   constructor(
@@ -258,78 +277,262 @@ export class TaonProjectResolve extends BaseProjectResolver<Project> {
   }
   //#endregion
 
-  private detected = new Map<string, string>();
+  //#region methods / resovle framework location for
 
   private resolveFor(frameworkName: string, skipError = false): Project {
     //#region @backendFunc
 
-    let projFromNodeModules: Project;
-    let resovedTnpPath: string;
-    let resovedRealTnpPath: string;
-    let rootForTnp: string = this.detected.get(frameworkName);
+    const cachedLocation = this.detected.get(frameworkName);
 
-    //#region resove from global link
-    if (!rootForTnp) {
-      try {
-        resovedTnpPath = UtilsOs.whichOrWherePackageLocated(frameworkName);
-        if (process.platform === 'win32') {
-          resovedRealTnpPath = crossPlatformPath(
-            fse.realpathSync(
-              crossPlatformPath([
-                path.dirname(resovedTnpPath),
-                'node_modules',
-                frameworkName,
-              ]),
-            ),
-          );
-        } else {
-          resovedRealTnpPath = crossPlatformPath(
-            fse.realpathSync(resovedTnpPath),
-          );
-        }
-        rootForTnp = path.dirname(path.dirname(resovedRealTnpPath));
-      } catch (error) {
-        // console.error(error);
+    if (cachedLocation) {
+      const cachedProject = this.From(cachedLocation);
+
+      if (cachedProject) {
+        return cachedProject;
       }
+
+      this.detected.delete(frameworkName);
     }
 
-    const realPorj = this.From(crossPlatformPath(rootForTnp));
-    if (realPorj) {
-      projFromNodeModules = realPorj;
+    const candidates = new Set<string>();
+
+    let resolvedTnpPath: string;
+    let resolvedRealTnpPath: string;
+    let rootForTnp: string;
+
+    const addCandidate = (...parts: string[]): void => {
+      if (!parts.length || parts.some(part => !part)) {
+        return;
+      }
+
+      candidates.add(crossPlatformPath(path.join(...parts)));
+    };
+
+    const addFromExecutable = (executable: string): void => {
+      if (!executable) {
+        return;
+      }
+
+      executable = executable.trim().replace(/^["']|["']$/g, '');
+
+      const executableDir = path.dirname(executable);
+
+      // Windows npm installation layout
+      addCandidate(executableDir, 'node_modules', frameworkName);
+
+      // Linux/macOS npm installation layout
+      addCandidate(executableDir, '..', 'lib', 'node_modules', frameworkName);
+
+      // Resolve executable directory junctions,
+      // especially for NVM for Windows.
+      try {
+        const realDir = fse.realpathSync(executableDir);
+
+        addCandidate(realDir, 'node_modules', frameworkName);
+
+        addCandidate(realDir, '..', 'lib', 'node_modules', frameworkName);
+      } catch {}
+
+      // Unix global executable symbolic link.
+      try {
+        const realExecutable = fse.realpathSync(executable);
+
+        addCandidate(path.dirname(path.dirname(realExecutable)));
+      } catch {}
+    };
+
+    //#region resolve from global executable
+
+    try {
+      resolvedTnpPath = UtilsOs.whichOrWherePackageLocated(frameworkName);
+
+      for (const executable of (resolvedTnpPath || '').split(/\r?\n/)) {
+        addFromExecutable(executable);
+      }
+    } catch {}
+
+    //#endregion
+
+    //#region resolve using where.exe on Windows
+
+    if (process.platform === 'win32') {
+      try {
+        const output = child_process.execFileSync(
+          'where.exe',
+          [frameworkName],
+          {
+            encoding: 'utf8',
+            windowsHide: true,
+            stdio: ['ignore', 'pipe', 'ignore'],
+          },
+        );
+
+        for (const executable of output.split(/\r?\n/)) {
+          addFromExecutable(executable);
+        }
+      } catch {}
     }
 
     //#endregion
 
-    if (projFromNodeModules?.location) {
-      this.detected.set(frameworkName, projFromNodeModules?.location);
+    //#region resolve from current Node.js installation
+
+    addFromExecutable(process.execPath);
+
+    //#endregion
+
+    //#region resolve from Windows environment variables
+
+    if (process.platform === 'win32') {
+      // NVM for Windows active Node.js installation.
+      addCandidate(process.env.NVM_SYMLINK, 'node_modules', frameworkName);
+
+      // NVM for Windows physical Node.js installation.
+      addCandidate(
+        process.env.NVM_HOME,
+        process.version,
+        'node_modules',
+        frameworkName,
+      );
+
+      // Standard per-user npm global installation.
+      addCandidate(process.env.APPDATA, 'npm', 'node_modules', frameworkName);
+
+      // Standard system-wide Node.js installation.
+      addCandidate(
+        process.env.ProgramFiles,
+        'nodejs',
+        'node_modules',
+        frameworkName,
+      );
     }
-    // console.log(`
-    //    resovedTnpPath:${resovedTnpPath}
-    //     resovedRealTnpPath:${resovedRealTnpPath}
-    //     rootForTnp:${rootForTnp}
-    //     projFromNodeModules:${projFromNodeModules}
-    // `);
 
-    if (!skipError) {
-      if (!projFromNodeModules && !global.globalSystemToolMode) {
-        Helpers.error(
-          `
+    //#endregion
 
-        Something wrong with ${frameworkName} npm global link, please run in tnp project command: taon link:global
+    //#region resolve from npm environment
 
-        resovedTnpPath:${resovedTnpPath}
-        resovedRealTnpPath:${resovedRealTnpPath}
-        rootForTnp:${rootForTnp}
-      `,
-          false,
-          true,
-        );
+    addCandidate(
+      process.env.npm_config_prefix || process.env.NPM_CONFIG_PREFIX,
+      'node_modules',
+      frameworkName,
+    );
+
+    addCandidate(
+      process.env.npm_config_prefix || process.env.NPM_CONFIG_PREFIX,
+      'lib',
+      'node_modules',
+      frameworkName,
+    );
+
+    //#endregion
+
+    //#region resolve candidates
+
+    const resolveCandidates = (): Project | undefined => {
+      for (const candidate of candidates) {
+        try {
+          if (!fse.existsSync(candidate)) {
+            continue;
+          }
+
+          const realPath = crossPlatformPath(fse.realpathSync(candidate));
+
+          const packageJsonPath = path.join(realPath, 'package.json');
+
+          if (!fse.existsSync(packageJsonPath)) {
+            continue;
+          }
+
+          const packageJson = fse.readJsonSync(packageJsonPath);
+
+          if (packageJson.name !== frameworkName) {
+            continue;
+          }
+
+          resolvedRealTnpPath = realPath;
+          rootForTnp = realPath;
+
+          const project = this.From(rootForTnp);
+
+          if (project?.location) {
+            this.detected.set(frameworkName, project.location);
+
+            return project;
+          }
+        } catch {
+          // Invalid candidate - try the next one.
+        }
       }
+
+      return undefined;
+    };
+
+    let project = resolveCandidates();
+
+    //#endregion
+
+    //#region fallback to npm root -g
+
+    if (!project) {
+      try {
+        const npmRoot = (
+          process.platform === 'win32'
+            ? child_process.execFileSync(
+                process.env.ComSpec || 'cmd.exe',
+                ['/d', '/s', '/c', 'npm root -g'],
+                {
+                  encoding: 'utf8',
+                  windowsHide: true,
+                  stdio: ['ignore', 'pipe', 'ignore'],
+                },
+              )
+            : child_process.execFileSync('npm', ['root', '-g'], {
+                encoding: 'utf8',
+                stdio: ['ignore', 'pipe', 'ignore'],
+              })
+        ).trim();
+
+        addCandidate(npmRoot, frameworkName);
+
+        project = resolveCandidates();
+      } catch {}
     }
 
-    return projFromNodeModules;
+    //#endregion
+
+    if (!project && !skipError && !global.globalSystemToolMode) {
+      Helpers.error(
+        `
+Something wrong with ${frameworkName} npm global link.
+
+Please run in tnp project:
+
+  taon link:global
+
+Platform: ${process.platform}
+Node executable: ${process.execPath}
+Node version: ${process.version}
+
+resolvedTnpPath: ${resolvedTnpPath}
+resolvedRealTnpPath: ${resolvedRealTnpPath}
+rootForTnp: ${rootForTnp}
+
+Checked locations:
+
+${Array.from(candidates)
+  .map(candidate => `  - ${candidate}`)
+  .join('\n')}
+      `,
+        false,
+        true,
+      );
+    }
+
+    return project;
+
     //#endregion
   }
+  //#endregion
 
   //#region methods / tnp
   /**
@@ -340,7 +543,7 @@ export class TaonProjectResolve extends BaseProjectResolver<Project> {
   }
   //#endregion
 
-  //#region methods / tnp
+  //#region methods / taon
   /**
    * Project resovle from npm global link
    */
@@ -553,15 +756,7 @@ export class TaonProjectResolve extends BaseProjectResolver<Project> {
   }
   //#endregion
 
-  public readonly devBuildRepository: DevBuildRepository;
-
-  public readonly currentActionPort: number;
-
-  public readonly packagesFromWorker = new Map<
-    CoreModels.FrameworkVersion,
-    string[]
-  >();
-
+  //#region set from worker
   /**
    * TODO @LAST
    * I am not building different pacakges version not - BUT MAYBE IN FUTURE
@@ -587,12 +782,9 @@ export class TaonProjectResolve extends BaseProjectResolver<Project> {
     Helpers.logInfo(`From backend: ` + packagesFromWorker.join(','));
     this.packagesFromWorker.set(frameworkVersion, current);
   }
+  //#endregion
 
-  public notifierIsomorphicPackages = UtilsWaitNotifier.getNotifier({
-    // max 3 minutes to finish build part
-    exitTimeoutMs: 30 * 1000,
-  });
-
+  //#region notify main worker that in dev mode
   async notifyMainWorkerThatDevMode(
     project: Project,
     envOptions: EnvOptions,
@@ -642,6 +834,7 @@ export class TaonProjectResolve extends BaseProjectResolver<Project> {
     });
     //#endregion
   }
+  //#endregion
 
   //#region initial check
   public initialCheck(): void {
@@ -708,6 +901,7 @@ export class TaonProjectResolve extends BaseProjectResolver<Project> {
   }
   //#endregion
 
+  //#region home dir core container
   public homeDirCoreContainer(
     frameworkVersion: CoreModels.FrameworkVersion,
   ): Project {
@@ -730,6 +924,7 @@ export class TaonProjectResolve extends BaseProjectResolver<Project> {
     return standardTaonContainer;
     //#endregion
   }
+  //#endregion
 
   //#region resolve core projects paths
   private resolveCoreProjectsPathes(version?: CoreModels.FrameworkVersion) {
