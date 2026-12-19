@@ -4,15 +4,16 @@ import {
   UtilsFilesFoldersSync,
   UtilsNetwork,
   _,
+  child_process,
   crossPlatformPath,
   fse,
 } from 'tnp-core/src';
 import { BaseFeatureForProject, Helpers } from 'tnp-helpers/src';
 
 import { capacitorConfigTs, nativeFolder } from '../../constants';
+import { EnvOptions } from '../../options';
 
 import { Project } from './project';
-import { EnvOptions } from '../../options';
 //#endregion
 
 // @ts-ignore TODO weird inheritance problem
@@ -20,6 +21,7 @@ export class Capacitor extends BaseFeatureForProject<Project> {
   public get mobileDistLocation(): string {
     return this.project.pathFor(`.taon/release-manual/mobile-dist`);
   }
+
   public recreateMobileDist() {
     //#region make sure base files exists
     const mobileDist = this.mobileDistLocation;
@@ -51,6 +53,7 @@ export class Capacitor extends BaseFeatureForProject<Project> {
     }
     //#endregion
   }
+
   async init(envOptions: EnvOptions): Promise<void> {
     //#region @websqlFunc
     const capacitoConfig =
@@ -77,7 +80,9 @@ export class Capacitor extends BaseFeatureForProject<Project> {
         } catch (error) {}
       }
     }
-    this.project.run(`npm-run cap sync`).sync();
+    if (envOptions.release.targetMobile) {
+      this.project.run(`npm-run cap sync`).sync();
+    }
 
     //#endregion
   }
@@ -92,15 +97,19 @@ export class Capacitor extends BaseFeatureForProject<Project> {
     const host = await UtilsNetwork.getFirstIpV4LocalActiveIpAddress();
 
     if (!host) {
-      throw new Error('Unable to detect local IPv4 address');
+      Helpers.error('Unable to detect local IPv4 address', false, true);
+      return;
     }
 
     const serverOnline = await UtilsNetwork.checkIfServerOnline(host, port);
 
     if (!serverOnline) {
-      throw new Error(
+      Helpers.error(
         `Angular development server is not running on ${host}:${port}`,
+        false,
+        true,
       );
+      return;
     }
 
     const target = envOptions.release.targetMobile;
@@ -109,20 +118,107 @@ export class Capacitor extends BaseFeatureForProject<Project> {
     Helpers.info(`Starting Capacitor ${target}`);
     Helpers.info(`Development server: ${serverUrl}`);
 
-    const envKey = 'TAON_CAPACITOR_DEV_SERVER_URL';
-    const previousValue = process.env[envKey];
+    const command = `npm-run cap run ${target}`;
+
+    const options = {
+      cwd: this.project.location,
+      stdio: 'inherit' as const,
+      env: {
+        ...process.env,
+        TAON_CAPACITOR_DEV_SERVER_URL: serverUrl,
+      },
+    };
+
+    if (target !== 'ios' || process.platform !== 'darwin') {
+      child_process.execSync(command, options);
+      return;
+    }
+
+    const tempDir = fse.mkdtempSync('/tmp/taon-capacitor-');
+    const logFile = crossPlatformPath([tempDir, 'output.log']);
+    const statusFile = crossPlatformPath([tempDir, 'status']);
 
     try {
-      process.env[envKey] = serverUrl;
+      let executionError: unknown;
 
-      this.project.run(`npm-run cap run ${target}`).sync();
-    } finally {
-      if (previousValue === undefined) {
-        delete process.env[envKey];
-      } else {
-        process.env[envKey] = previousValue;
+      try {
+        child_process.execSync(
+          `script -q "${logFile}" /bin/sh -c '${command}; echo $? > "${statusFile}"'`,
+          options,
+        );
+      } catch (error) {
+        executionError = error;
       }
+
+      const status = fse.existsSync(statusFile)
+        ? fse.readFileSync(statusFile, 'utf8').trim()
+        : undefined;
+
+      if (!executionError && status === '0') {
+        return;
+      }
+
+      const output = fse.existsSync(logFile)
+        ? fse
+            .readFileSync(logFile, 'utf8')
+            .replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, '')
+            .replace(/\s+/g, ' ')
+        : '';
+
+      //#region ios developer mode
+      if (/developer mode (?:is )?disabled/i.test(output)) {
+        Helpers.error(
+          [
+            'Please enable Developer Mode on your iPhone or iPad.',
+            '',
+            'Settings → Privacy & Security → Developer Mode',
+            '',
+            'Restart your device and confirm "Turn On".',
+          ].join('\n'),
+          false,
+          true,
+        );
+        return;
+      }
+      //#endregion
+
+      //#region ios development team
+      if (/requires a development team/i.test(output)) {
+        Helpers.error(
+          [
+            'Please configure your Apple Development Team.',
+            '',
+            '1. Run npm-run cap open ios',
+            '2. Select the App target in Xcode.',
+            '3. Open Signing & Capabilities.',
+            '4. Enable Automatically manage signing.',
+            '5. Select your Apple Development Team.',
+            '6. Run taon run:ios again.',
+          ].join('\n'),
+          false,
+          true,
+        );
+        return;
+      }
+      //#endregion
+
+      throw (
+        executionError ??
+        new Error(
+          `Command failed: ${command} (exit code: ${status ?? 'unknown'})`,
+        )
+      );
+    } finally {
+      fse.removeSync(tempDir);
     }
+    //#endregion
+  }
+
+  async open(envOptions: EnvOptions): Promise<void> {
+    //#region @backendFunc
+    this.project
+      .run(`npm-run cap open ${envOptions.release.targetMobile}`)
+      .sync();
     //#endregion
   }
 
@@ -180,9 +276,24 @@ export class Capacitor extends BaseFeatureForProject<Project> {
     const capacitoConfig =
       this.project.framework.coreProject.pathFor(nativeFolder);
 
+    const gitignoreIos = this.project.framework.coreProject
+      .readFile([nativeFolder, 'ios', '.gitignore'])
+      .split('\n')
+      .map(f => f.trim())
+      .filter(f => f && !f.startsWith('#'))
+      .map(f => `ios/${f.replace(/^\//, '')}`);
+
+    const gitignoreAndoid = this.project.framework.coreProject
+      .readFile([nativeFolder, 'android', '.gitignore'])
+      .split('\n')
+      .map(f => f.trim())
+      .filter(f => f && !f.startsWith('#'))
+      .map(f => `android/${f.replace(/^\//, '')}`);
+
     const files = UtilsFilesFoldersSync.getFilesFrom(capacitoConfig, {
       recursive: true,
       followSymlinks: false,
+      omitPatterns: [...gitignoreIos, ...gitignoreAndoid],
     });
 
     for (let index = 0; index < files.length; index++) {

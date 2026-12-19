@@ -114,6 +114,11 @@ export abstract class BaseArtifact<
     Helpers.error(`Not supported`, false, true);
     return void 0 as any;
   }
+
+  async openPartial(options: EnvOptions): Promise<EnvOptions> {
+    Helpers.error(`Not supported`, false, true);
+    return void 0 as any;
+  }
   //#endregion
 
   //#region  public abstract methods / build

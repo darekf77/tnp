@@ -42,7 +42,7 @@ export class $Open extends BaseCli {
   async temp() {
     //#region @backendFunc
     const editor = await this.ins.editor();
-    const cwd = await UtilsTempFolder.getPath()
+    const cwd = await UtilsTempFolder.getPath();
     Helpers.run(`${editor} .`, {
       cwd,
     }).sync();
@@ -92,6 +92,41 @@ export class $Open extends BaseCli {
     }
     this._exit();
   }
+
+  //#region methods / ios
+  async ios() {
+    //#region @websqlFunc
+    if (process.platform !== 'darwin') {
+      Helpers.error('iOS build is only supported on macOS', false, true);
+    }
+    this.project.taonJson.useMobileNativeCapacitor = true;
+    await this.project.artifactsManager.artifact.mobileApp.openPartial(
+      this.params.clone({
+        release: {
+          targetMobile: 'ios',
+        },
+      }),
+    );
+    this._exit(0);
+    //#endregion
+  }
+  //#endregion
+
+  //#region methods / android
+  async android() {
+    //#region @websqlFunc
+    this.project.taonJson.useMobileNativeCapacitor = true;
+    await this.project.artifactsManager.artifact.mobileApp.openPartial(
+      this.params.clone({
+        release: {
+          targetMobile: 'android',
+        },
+      }),
+    );
+    this._exit(0);
+    //#endregion
+  }
+  //#endregion
 }
 
 export default {

@@ -4,18 +4,24 @@ import { createHash, randomBytes } from 'node:crypto'; // @backend
 
 import {
   decodeEnv,
+  encodeEnv,
   fse,
   Helpers,
   os,
   path,
   UtilsFilesFoldersSync,
+  UtilsSecretEnv,
+  UtilsTerminal,
 } from 'tnp-core/src';
+
+import { UtilsTypescript } from 'tnp-helpers/src';
 
 import { EnvOptions, ReleaseArtifactTaon } from '../../../../options';
 import type { Project } from '../../project';
 import { BaseArtifact, ReleasePartialOutput } from '../base-artifact';
 //#endregion
 
+//#region models
 type MobileTarget = 'android' | 'ios';
 
 const ANDROID_SIGNING_KEYS = [
@@ -59,6 +65,7 @@ interface IosReleaseSigning {
 
 type MobileReleaseSigning = AndroidReleaseSigning | IosReleaseSigning;
 type ReleaseCleanup = Array<() => void>;
+//#endregion
 
 export class ArtifactMobileApp extends BaseArtifact<
   {
@@ -256,51 +263,330 @@ export class ArtifactMobileApp extends BaseArtifact<
   protected async decodeReleaseConfig<K extends MobileSigningKey>(
     buildOptions: EnvOptions,
     keys: readonly K[],
+    masterPassword: string,
   ): Promise<Record<K, string>> {
     //#region @backendFunc
-    const config = buildOptions.config;
-
-    const missingKeys = keys.filter(key => typeof config?.[key] !== 'function');
-
-    if (missingKeys.length > 0) {
-      throw new Error(
-        `Missing mobile release configuration: ${missingKeys.join(', ')}`,
-      );
-    }
-
-    // Ask for the master password once, not once for every signing credential.
-    const masterPassword = await this.project.secretEnv.getMasterPassword();
     const result = {} as Record<K, string>;
 
     for (const key of keys) {
-      const entry = config[key];
-
+      const entry = buildOptions.config?.[key];
+      if (entry === undefined || entry === null) {
+        result[key] = '';
+        continue;
+      }
       if (typeof entry !== 'function') {
-        throw new Error(`Missing mobile release configuration: ${key}`);
+        throw new Error(`Invalid mobile release configuration type: ${key}`);
       }
 
       let decoded: string;
-
       try {
-        decoded = await decodeEnv(entry(), masterPassword);
+        const value = await entry();
+        if (typeof value !== 'string') {
+          throw new Error('Expected string');
+        }
+        // Missing and empty values are first-release placeholders.
+        decoded = value.trim() ? await decodeEnv(value, masterPassword) : '';
       } catch {
-        // Never expose encrypted or decrypted content in an error.
+        // Invalid existing ciphertext is NOT a missing credential.
         throw new Error(`Cannot decode mobile release configuration: ${key}`);
       }
 
-      if (typeof decoded !== 'string' || !decoded.trim()) {
-        throw new Error(`Empty mobile release configuration: ${key}`);
-      }
-
-      if (decoded.includes('\0')) {
+      if (typeof decoded !== 'string' || decoded.includes('\0')) {
         throw new Error(`Invalid mobile release configuration: ${key}`);
       }
-
-      // Passwords may intentionally contain whitespace. Do not trim them.
-      result[key] = decoded;
+      result[key] = decoded.trim() ? decoded : '';
     }
 
     return result;
+    //#endregion
+  }
+  //#endregion
+
+  //#region methods / release signing / input
+  protected async askReleaseValue(
+    key: MobileSigningKey,
+    question: string,
+  ): Promise<string> {
+    //#region @backendFunc
+    const value = await UtilsTerminal.input({ question, required: true });
+    if (typeof value !== 'string' || !value.trim() || value.includes('\0')) {
+      throw new Error(`Missing mobile release configuration: ${key}`);
+    }
+    // Passwords are deliberately not trimmed.
+    return value;
+    //#endregion
+  }
+  //#endregion
+
+  //#region methods / release signing / input file
+  protected async askReleaseFile(
+    key: MobileSigningKey,
+    question: string,
+  ): Promise<string> {
+    //#region @backendFunc
+    let file = (await this.askReleaseValue(key, question)).trim();
+    // Support pasted paths, quotes, home directories and spaces on all OSes.
+    if (
+      (file.startsWith('"') && file.endsWith('"')) ||
+      (file.startsWith("'") && file.endsWith("'"))
+    ) {
+      file = file.slice(1, -1);
+    }
+    if (file.startsWith('~/') || file.startsWith('~\\')) {
+      file = path.join(os.homedir(), file.slice(2));
+    }
+    file = path.resolve(this.project.location, file);
+
+    try {
+      if (!fse.statSync(file).isFile()) {
+        throw new Error('Not a file');
+      }
+      const contents = fse.readFileSync(file);
+      if (!contents.length) {
+        throw new Error('Empty file');
+      }
+      return contents.toString('base64');
+    } catch {
+      throw new Error(`Cannot read credential file for ${key}`);
+    }
+    //#endregion
+  }
+  //#endregion
+
+  //#region methods / release signing / persist credentials
+  protected async persistReleaseConfig<K extends MobileSigningKey>(
+    buildOptions: EnvOptions,
+    keys: readonly K[],
+    previous: Record<K, string>,
+    resolved: Record<K, string>,
+    masterPassword: string,
+    signingDir: string,
+    originalEnv: Buffer,
+  ): Promise<void> {
+    //#region @backendFunc
+    const missing = keys.filter(key => !previous[key]);
+    if (!missing.length) {
+      return;
+    }
+    // Encrypt all new values before touching env.ts. Never persist plaintext
+    // or accidentally overwrite an existing (possibly published) upload key.
+    const encrypted = {} as Record<K, string>;
+    if (!masterPassword?.trim()) {
+      throw new Error(
+        'A Taon master password is required to save mobile signing credentials',
+      );
+    }
+    for (const key of missing) {
+      if (!resolved[key]) {
+        throw new Error(`Missing mobile release configuration: ${key}`);
+      }
+      try {
+        const value = await encodeEnv(resolved[key], masterPassword);
+        if (
+          typeof value !== 'string' ||
+          value === resolved[key] ||
+          !value.startsWith(UtilsSecretEnv.TAON_ENCRYPTED_START)
+        ) {
+          throw new Error('Encryption round trip failed (encoded fail)');
+        }
+        const decoededVal = await decodeEnv(value, masterPassword);
+        if (decoededVal !== resolved[key]) {
+          throw new Error('Encryption round trip failed (decode fail)');
+        }
+        encrypted[key] = value;
+      } catch (err) {
+        console.log(err);
+        throw new Error(`Cannot encrypt mobile release configuration: ${key}`);
+      }
+    }
+
+    const envPath = this.project.pathFor('env.ts');
+    const realEnvPath = fse.realpathSync(envPath);
+    // Stage changes together: if any setter fails, the original env.ts stays
+    // intact. The signing directory is project-local and removed in finally.
+    const stagedEnvPath = path.join(signingDir, 'env.ts');
+    if (!fse.readFileSync(realEnvPath).equals(originalEnv)) {
+      throw new Error(
+        'env.ts was modified during signing setup. Restart the release.',
+      );
+    }
+    fse.writeFileSync(stagedEnvPath, originalEnv, { mode: 0o600, flag: 'wx' });
+    try {
+      for (const key of missing) {
+        UtilsTypescript.setValueToVariableInTsFile(
+          stagedEnvPath,
+          key,
+          `() => ${JSON.stringify(encrypted[key])}`,
+          {
+            objectPath: ['env', 'config'],
+            useRawStringValue: true,
+            onlyIfEmpty: true,
+          },
+        );
+      }
+      if (!fse.readFileSync(realEnvPath).equals(originalEnv)) {
+        throw new Error(
+          'env.ts was modified during signing setup. Restart the release.',
+        );
+      }
+      if (process.platform !== 'win32') {
+        fse.chmodSync(stagedEnvPath, fse.statSync(realEnvPath).mode & 0o777);
+      }
+      fse.renameSync(stagedEnvPath, realEnvPath);
+    } finally {
+      fse.rmSync(stagedEnvPath, { force: true });
+    }
+
+    // Keep the in-memory EnvOptions in exactly the same encrypted form as
+    // env.ts, so downstream decodeEnv calls and clone() see the new values.
+    buildOptions.config ??= {} as EnvOptions['config'];
+    for (const key of missing) {
+      buildOptions.config[key] = () => encrypted[key];
+    }
+    Helpers.info(
+      `Saved encrypted mobile signing configuration in env.ts: ${missing.join(', ')}`,
+    );
+    //#endregion
+  }
+  //#endregion
+
+  //#region methods / release signing / Android key generation
+  protected generateAndroidKeystore(
+    signingDir: string,
+    password: string,
+    alias: string,
+  ): string {
+    //#region @backendFunc
+    const keytoolName =
+      process.platform === 'win32' ? 'keytool.exe' : 'keytool';
+    const keytool = process.env.JAVA_HOME
+      ? path.join(process.env.JAVA_HOME, 'bin', keytoolName)
+      : keytoolName;
+    const file = path.join(signingDir, 'generated-upload.p12');
+
+    // No password in argv, shell commands, terminal output or history.
+    this.runNativeCommand(
+      keytool,
+      [
+        '-genkeypair',
+        '-noprompt',
+        '-keystore',
+        file,
+        '-storetype',
+        'PKCS12',
+        '-alias',
+        alias,
+        '-keyalg',
+        'RSA',
+        '-keysize',
+        '2048',
+        '-validity',
+        '10000',
+        '-dname',
+        'CN=Taon Android Upload Key',
+        '-storepass:env',
+        'TAON_ANDROID_GENERATED_PASSWORD',
+        '-keypass:env',
+        'TAON_ANDROID_GENERATED_PASSWORD',
+      ],
+      {
+        capture: true,
+        label: 'Generate Android upload keystore (JDK keytool)',
+        env: { ...process.env, TAON_ANDROID_GENERATED_PASSWORD: password },
+      },
+    );
+
+    try {
+      return fse.readFileSync(file).toString('base64');
+    } finally {
+      fse.rmSync(file, { force: true });
+    }
+    //#endregion
+  }
+  //#endregion
+
+  //#region methods / release signing / Android resolve
+  async resolveAndroidReleaseConfig(
+    previous: Record<(typeof ANDROID_SIGNING_KEYS)[number], string>,
+    signingDir: string,
+  ): Promise<typeof previous> {
+    //#region @backendFunc
+    const config = { ...previous };
+    if (!config.ANDROID_RELEASE_KEYSTORE_BASE64) {
+      Helpers.info(
+        'No Android upload keystore configured. Generating a new key. For an already published app, restore its existing upload key instead.',
+      );
+      const password =
+        config.ANDROID_RELEASE_KEYSTORE_PASSWORD ||
+        config.ANDROID_RELEASE_KEYSTORE_ALIAS_PASSWORD ||
+        randomBytes(32).toString('hex');
+      if (
+        config.ANDROID_RELEASE_KEYSTORE_ALIAS_PASSWORD &&
+        config.ANDROID_RELEASE_KEYSTORE_ALIAS_PASSWORD !== password
+      ) {
+        throw new Error(
+          'A new PKCS12 keystore requires matching store and alias passwords',
+        );
+      }
+      config.ANDROID_RELEASE_KEYSTORE_PASSWORD = password;
+      config.ANDROID_RELEASE_KEYSTORE_ALIAS_PASSWORD = password;
+      config.ANDROID_RELEASE_KEYSTORE_ALIAS ||= 'upload';
+      config.ANDROID_RELEASE_KEYSTORE_BASE64 = this.generateAndroidKeystore(
+        signingDir,
+        password,
+        config.ANDROID_RELEASE_KEYSTORE_ALIAS,
+      );
+    } else {
+      // An existing keystore is never regenerated; missing metadata must be
+      // supplied by the user (JKS can have different key/store passwords).
+      config.ANDROID_RELEASE_KEYSTORE_PASSWORD ||= await this.askReleaseValue(
+        'ANDROID_RELEASE_KEYSTORE_PASSWORD',
+        'Existing Android upload keystore password',
+      );
+      config.ANDROID_RELEASE_KEYSTORE_ALIAS ||= await this.askReleaseValue(
+        'ANDROID_RELEASE_KEYSTORE_ALIAS',
+        'Existing Android upload key alias (usually upload)',
+      );
+      config.ANDROID_RELEASE_KEYSTORE_ALIAS_PASSWORD ||=
+        await this.askReleaseValue(
+          'ANDROID_RELEASE_KEYSTORE_ALIAS_PASSWORD',
+          'Existing Android upload key password (for PKCS12, normally the keystore password)',
+        );
+    }
+    return config;
+    //#endregion
+  }
+  //#endregion
+
+  //#region methods / release signing / iOS resolve
+  async resolveIosReleaseConfig(
+    previous: Record<(typeof IOS_SIGNING_KEYS)[number], string>,
+  ): Promise<typeof previous> {
+    //#region @backendFunc
+    const config = { ...previous };
+    config.IOS_RELEASE_TEAM_ID ||= (
+      await this.askReleaseValue(
+        'IOS_RELEASE_TEAM_ID',
+        'Apple Developer Team ID (10 characters)',
+      )
+    ).trim();
+    if (!/^[A-Z0-9]{10}$/.test(config.IOS_RELEASE_TEAM_ID.trim())) {
+      throw new Error('Invalid IOS_RELEASE_TEAM_ID');
+    }
+    config.IOS_RELEASE_CERTIFICATE_BASE64 ||= await this.askReleaseFile(
+      'IOS_RELEASE_CERTIFICATE_BASE64',
+      'Path to exported Apple Distribution certificate (.p12)',
+    );
+    config.IOS_RELEASE_CERTIFICATE_PASSWORD ||= await this.askReleaseValue(
+      'IOS_RELEASE_CERTIFICATE_PASSWORD',
+      'Password for the Apple Distribution .p12 certificate',
+    );
+    config.IOS_RELEASE_PROVISIONING_PROFILE_BASE64 ||=
+      await this.askReleaseFile(
+        'IOS_RELEASE_PROVISIONING_PROFILE_BASE64',
+        'Path to App Store provisioning profile (.mobileprovision)',
+      );
+    return config;
     //#endregion
   }
   //#endregion
@@ -398,10 +684,14 @@ export class ArtifactMobileApp extends BaseArtifact<
     signingDir: string,
   ): Promise<AndroidReleaseSigning> {
     //#region @backendFunc
-    const config = await this.decodeReleaseConfig(
+    const originalEnv = fse.readFileSync(this.project.pathFor('env.ts'));
+    const masterPassword = await this.project.secretEnv.getMasterPassword();
+    const previous = await this.decodeReleaseConfig(
       buildOptions,
       ANDROID_SIGNING_KEYS,
+      masterPassword,
     );
+    const config = await this.resolveAndroidReleaseConfig(previous, signingDir);
 
     const signing: AndroidReleaseSigning = {
       target: 'android',
@@ -492,6 +782,18 @@ class TaonAndroidSigningCheck {
     );
 
     this.verifyAndroidSigning(signing);
+
+    // Save the validated upload key BEFORE building Angular/Gradle. A failed
+    // build or upload must not generate a different key on a subsequent retry.
+    await this.persistReleaseConfig(
+      buildOptions,
+      ANDROID_SIGNING_KEYS,
+      previous,
+      config,
+      masterPassword,
+      signingDir,
+      originalEnv,
+    );
 
     return signing;
     //#endregion
@@ -646,10 +948,14 @@ class TaonAndroidSigningCheck {
     cleanup: ReleaseCleanup,
   ): Promise<IosReleaseSigning> {
     //#region @backendFunc
-    const config = await this.decodeReleaseConfig(
+    const originalEnv = fse.readFileSync(this.project.pathFor('env.ts'));
+    const masterPassword = await this.project.secretEnv.getMasterPassword();
+    const previous = await this.decodeReleaseConfig(
       buildOptions,
       IOS_SIGNING_KEYS,
+      masterPassword,
     );
+    const config = await this.resolveIosReleaseConfig(previous);
 
     const teamId = config.IOS_RELEASE_TEAM_ID.trim();
     if (!/^[A-Z0-9]{10}$/.test(teamId)) {
@@ -851,6 +1157,16 @@ class TaonAndroidSigningCheck {
         'The iOS certificate is invalid, missing its private key, or is not included in the provisioning profile',
       );
     }
+
+    await this.persistReleaseConfig(
+      buildOptions,
+      IOS_SIGNING_KEYS,
+      previous,
+      config,
+      masterPassword,
+      signingDir,
+      originalEnv,
+    );
 
     return {
       target: 'ios',
@@ -1101,6 +1417,17 @@ class TaonAndroidSigningCheck {
   }
   //#endregion
 
+  //#region methods / open partial
+  async openPartial(envOptions: EnvOptions): Promise<EnvOptions> {
+    //#region @backendFunc
+    await this.initPartial(envOptions);
+    await this.project.capacitor.open(envOptions);
+
+    return envOptions;
+    //#endregion
+  }
+  //#endregion
+
   //#region methods / release partial
   async releasePartial(
     releaseOptions: EnvOptions,
@@ -1117,6 +1444,7 @@ class TaonAndroidSigningCheck {
       true,
     );
 
+    process.exit(0);
     return {
       releaseType: releaseOptions.release.releaseType,
       releaseProjPath: mobileBuildOutputLocation,

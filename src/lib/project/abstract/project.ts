@@ -51,6 +51,7 @@ import type { EnvironmentConfig } from './artifacts/__helpers__/environment-conf
 import { ArtifactManager } from './artifacts/artifacts-manager';
 import { DocsLibraryGenrator } from './artifacts/docs-webapp/docs-library-generator';
 import { Capacitor } from './capacitor';
+import { CheckEnv } from './check-env';
 import { CliMigrations } from './cli-migrations';
 import { CloudFlarePorjectsUtils } from './cloud-flare-projects/cloud-flare-projects.utils';
 import { FileFoldersOperations } from './file-folders-operations';
@@ -111,6 +112,8 @@ export class Project extends BaseProject<Project, CoreModels.LibType> {
   public readonly watcher: LightWeightWatcher;
 
   public readonly secretEnv: SecretEnv;
+
+  public readonly checkEnv: CheckEnv;
 
   public readonly proxyCloned: ProxyClonedProject;
 
@@ -220,6 +223,8 @@ export class Project extends BaseProject<Project, CoreModels.LibType> {
     this.environmentConfig =
       new (require('./artifacts/__helpers__/environment-config/environment-config')
         .EnvironmentConfig as typeof EnvironmentConfig)(this);
+
+    this.checkEnv = new CheckEnv(this);
 
     this.refactor = new Refactor(this);
 

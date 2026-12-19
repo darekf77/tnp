@@ -7,8 +7,9 @@ import CLOUD from './cli-CLOUD';
 import CORE from './cli-CORE';
 import DOCKER from './cli-DOCKER';
 import DOCS from './cli-DOCS';
+import E2E from './cli-E2E';
 import ENV from './cli-ENV';
-import RUN from './cli-RUN';
+import CHECK from './cli-CHECK';
 import FILE_SYNC from './cli-FILE_SYNC';
 import GENERATE from './cli-GENERATE';
 import INIT from './cli-INIT';
@@ -20,10 +21,10 @@ import OPEN from './cli-OPEN';
 import PROXY from './cli-PROXY';
 import REFACTOR from './cli-REFACTOR';
 import RELEASE from './cli-RELEASE';
+import RUN from './cli-RUN';
+import SPEC from './cli-SPEC';
 import SUB_PROJECT from './cli-SUB_PROJECT';
 import TEST from './cli-TEST';
-import SPEC from './cli-SPEC';
-import E2E from './cli-E2E';
 import VERSION from './cli-VERSION';
 import VSCODE from './cli-VSCODE';
 
@@ -55,6 +56,7 @@ export default [
   E2E,
   SUB_PROJECT,
   ENV,
+  CHECK,
 ];
 
 //#endregion
