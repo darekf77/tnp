@@ -669,7 +669,7 @@ ${allFoldersWithHtml.map(c => `@source "../${c}/**/*.html";`).join('\n')}
 
       //#endregion
     } else {
-      Helpers.info(`Empty tailwind update ${tailWindFileNgProjAbsPath}`);
+      Helpers.log(`Empty tailwind update ${tailWindFileNgProjAbsPath}`);
       return `/* tailwindcss is not being use */ `;
     }
     //#endregion

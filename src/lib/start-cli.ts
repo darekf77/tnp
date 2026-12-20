@@ -417,11 +417,11 @@ export async function run(
     shortArgsReplaceConfig: {
       //#region short args replacement
       // TODO use UtilsCliClassMethod !!!
-      il: 'release:install:locally',
-      ilvscodeplugin: 'release:install:locally:vscode:plugin',
-      ilvscodepluginprod: 'release:install:locally:vscode:plugin:prod',
-      ilclitool: 'release:install:locally:cli:tool',
-      ilclitoolprod: 'release:install:locally:cli:tool:prod',
+      il: 'install:locally:vscode',
+      ilvscodeplugin: 'install:locally:vscode',
+      ilvscodepluginprod: 'install:locally:vscode:prod',
+      ilclitool: 'install:locally:vscode:cli:tool',
+      ilclitoolprod: 'install:locally:vscode:cli:tool:prod',
       cil: 'release:clear:install:locally',
       'install:locally': 'release:install:locally',
       cinit: 'init:clearInit',

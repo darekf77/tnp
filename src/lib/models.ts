@@ -103,6 +103,14 @@ export namespace Models {
     taonInstanceIp?: string;
 
     /**
+     * Install locally after relase
+     * - vscode plugin installl with code or codium
+     * - cli tool installed(linked) to system
+     * - ios installed to device
+     * - android installed to device
+     */
+    installLocally?: boolean;
+    /**
      * target for
      */
     targetMobile?: MobileTarget;

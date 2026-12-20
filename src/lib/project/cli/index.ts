@@ -3,16 +3,17 @@ import GLOBAL from './cli-_GLOBAL_';
 import APP from './cli-APP';
 import BRANDING from './cli-BRANDING';
 import BUILD from './cli-BUILD';
+import CHECK from './cli-CHECK';
 import CLOUD from './cli-CLOUD';
 import CORE from './cli-CORE';
 import DOCKER from './cli-DOCKER';
 import DOCS from './cli-DOCS';
 import E2E from './cli-E2E';
 import ENV from './cli-ENV';
-import CHECK from './cli-CHECK';
 import FILE_SYNC from './cli-FILE_SYNC';
 import GENERATE from './cli-GENERATE';
 import INIT from './cli-INIT';
+import INSTALL_LOCALLY from './cli-INSTALL_LOCALLY';
 import LANG from './cli-LANG';
 import LINK from './cli-LINK';
 import MIGRATION from './cli-MIGRATION';
@@ -39,6 +40,7 @@ export default [
   CLOUD,
   LANG,
   RUN,
+  INSTALL_LOCALLY,
   BRANDING,
   VSCODE,
   NEW,
