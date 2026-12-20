@@ -445,6 +445,9 @@ export function oldFiles(): string[] {
     'run-org.js',
     'src/tests/mocha-tests-info.md',
     '.vscode/launch-backup.json',
+    'env.js',
+    'env.js.map',
+    'env.d.ts',
     taonConfigSchemaContainerJson,
     taonConfigSchemaJsonStandalone,
   ];
