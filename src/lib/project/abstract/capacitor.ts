@@ -8,7 +8,11 @@ import {
   crossPlatformPath,
   fse,
 } from 'tnp-core/src';
-import { BaseFeatureForProject, Helpers } from 'tnp-helpers/src';
+import {
+  BaseFeatureForProject,
+  Helpers,
+  UtilsTypescript,
+} from 'tnp-helpers/src';
 
 import { capacitorConfigTs, nativeFolder } from '../../constants';
 import { EnvOptions } from '../../options';
@@ -67,6 +71,21 @@ export class Capacitor extends BaseFeatureForProject<Project> {
         return this.contentReplace(input);
       },
     });
+    const includePlugins = this.project.framework.coreContainer.taonJson
+      .getPackagesByTag('@capacitorPlugin')
+      .filter(c => !!c.value)
+      .map(c => c.name);
+    // console.log({ includePlugins });
+
+    await UtilsTypescript.setValueToVariableInTsFile(
+      localCapacitorconifg,
+      'includePlugins',
+      includePlugins,
+      {
+        objectPath: ['config'],
+      },
+    );
+
     // const localNativeFolder = this.project.pathFor(`native/${platform}`);
     // if (!Helpers.exists(localNativeFolder)) {
     //   this.project.run(`npm-run cap add ${platform}`).sync();

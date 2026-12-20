@@ -5,6 +5,7 @@ import {
   crossPlatformPath,
   fileName,
   LibTypeEnum,
+  UtilsFilesFoldersSync,
   UtilsI18n,
   UtilsJson,
 } from 'tnp-core/src';
@@ -774,7 +775,8 @@ export class TaonJson extends BaseFeatureForProject<Project> {
   //#region store native folder
   get skipStoringNativeFolderInRepo(): boolean {
     //#region @backendFunc
-    return !!(this.data as Models.TaonJsonStandalone)?.skipStoringNativeFolderInRepo;
+    return !!(this.data as Models.TaonJsonStandalone)
+      ?.skipStoringNativeFolderInRepo;
     //#endregion
   }
   //#endregion
@@ -881,6 +883,31 @@ export class TaonJson extends BaseFeatureForProject<Project> {
   get createOnlyTagWhenRelease(): boolean {
     const data = this.data as Models.TaonJsonContainer;
     return !!data?.createOnlyTagWhenRelease;
+  }
+
+  getPackagesByTag(tagToFind: string): UtilsJson.AttrJsoncProp[] {
+    let found: UtilsJson.AttrJsoncProp[] = [];
+    // console.log('this.path', this.path);
+    const jsoncContent = UtilsFilesFoldersSync.readFile(this.path);
+    walk.Object(Helpers.parse(jsoncContent, true), (value, jsonPath) => {
+      // console.log('checkin ' + jsonPath);
+      const attrs = UtilsJson.getAtrributiesFromJsonWithComments(
+        jsonPath,
+        jsoncContent,
+      ).filter(f => f.name === tagToFind);
+      jsonPath = jsonPath.replaceAll('.', '/');
+
+      // console.log({ attrs });
+      if (attrs.length > 0) {
+        found.push({
+          name: path.basename(path.dirname(jsonPath)).startsWith('@')
+            ? `${path.basename(path.dirname(jsonPath))}/${path.basename(jsonPath)}`
+            : path.basename(jsonPath),
+          value,
+        });
+      }
+    });
+    return found;
   }
 
   set autoReleaseConfigAllowedItems(items: Models.TaonAutoReleaseItem[]) {
