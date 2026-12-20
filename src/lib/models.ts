@@ -110,6 +110,8 @@ export namespace Models {
      * - android installed to device
      */
     installLocally?: boolean;
+
+    skipTagGitPush?: boolean;
     /**
      * target for
      */
