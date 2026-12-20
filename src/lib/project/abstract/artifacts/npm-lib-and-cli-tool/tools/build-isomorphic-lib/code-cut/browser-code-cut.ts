@@ -885,7 +885,7 @@ export class BrowserCodeCut {
             absFileSourcePathBrowserOrWebsqlAPPONLYNewContent,
           )
         ) {
-          Helpers.logInfo(`Replacing for tailwind.css`);
+          Helpers.log(`Replacing for tailwind.css`);
           absFileSourcePathBrowserOrWebsqlAPPONLYNewContent =
             absFileSourcePathBrowserOrWebsqlAPPONLYNewContent.replace(
               tailwindScssImportRegexGlobal,
