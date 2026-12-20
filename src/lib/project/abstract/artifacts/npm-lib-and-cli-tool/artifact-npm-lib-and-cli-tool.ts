@@ -24,7 +24,7 @@ import {
 } from 'tnp-core/src';
 import { _ } from 'tnp-core/src';
 import { fileName } from 'tnp-core/src';
-import { BasePackageJson, Helpers, HelpersTaon } from 'tnp-helpers/src';
+import { BasePackageJson, Helpers, HelpersTaon, UtilsGit } from 'tnp-helpers/src';
 import { ProcessStartOptions } from 'tnp-core/src';
 import {
   angularProjProxyPath,
@@ -963,7 +963,7 @@ export class ArtifactNpmLibAndCliTool extends BaseArtifact<
 
           if (!Helpers.exists(repoPath)) {
             Helpers.mkdirp(repoRoot);
-            await HelpersTaon.git.clone({
+            await UtilsGit.clone({
               cwd: repoRoot,
               url: repoUrl,
               override: true,
@@ -971,8 +971,8 @@ export class ArtifactNpmLibAndCliTool extends BaseArtifact<
             });
           }
 
-          HelpersTaon.git.resetHard(repoPath);
-          HelpersTaon.git.checkout(repoPath, branchName, {
+          UtilsGit.resetHard(repoPath);
+          UtilsGit.checkout(repoPath, branchName, {
             createBranchIfNotExists: true,
             fetchBeforeCheckout: true,
             switchBranchWhenExists: true,
@@ -1400,7 +1400,7 @@ export class ArtifactNpmLibAndCliTool extends BaseArtifact<
     if (!pj.repository) {
       pj.setRepository({
         type: 'git',
-        url: HelpersTaon.git.originSshToHttp(this.project.git.originURL),
+        url: UtilsGit.originSshToHttp(this.project.git.originURL),
       });
     }
 

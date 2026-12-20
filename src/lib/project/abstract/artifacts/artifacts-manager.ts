@@ -24,7 +24,7 @@ import {
 import { fileName } from 'tnp-core/src';
 import { tnpPackageName } from 'tnp-core/src';
 import { taonActionFromParent } from 'tnp-core/src';
-import { Helpers, HelpersTaon, UtilsTypescript } from 'tnp-helpers/src';
+import { Helpers, HelpersTaon, UtilsGit, UtilsTypescript } from 'tnp-helpers/src';
 
 import { filterChildren, oldFiles } from '../../../app-utils';
 import { CURRENT_PACKAGE_VERSION } from '../../../build-info._auto-generated_';
@@ -1242,7 +1242,7 @@ ${missingDependencies.map(d => `- ${chalk.bold(d)}`).join('\n')}`,
         }
 
         if (this.project.git.isInsideGitRepo) {
-          await HelpersTaon.git.tagAndPushToGitRepo(repoAbsPath, {
+          await UtilsGit.tagAndPushToGitRepo(repoAbsPath, {
             newVersion: releaseOutput.resolvedNewVersion,
             skipAskingQuestionBeforePush: !shouldAskQuestions,
             isCiProcess: releaseOptions.isCiProcess,
@@ -1253,11 +1253,11 @@ ${missingDependencies.map(d => `- ${chalk.bold(d)}`).join('\n')}`,
 
           //#region handle multiple origins
           if (releaseOptions.release.pushToAllOriginsWhenLocalReleaseBranch) {
-            const allOrigins = HelpersTaon.git.allOrigins(
+            const allOrigins = UtilsGit.allOrigins(
               this.project.location,
             );
             for (const customOrigin of allOrigins) {
-              await HelpersTaon.git.addOriginIfNotExists(
+              await UtilsGit.addOriginIfNotExists(
                 repoAbsPath,
                 customOrigin.origin,
                 customOrigin.url,

@@ -21,6 +21,7 @@ import {
   BasePackageJson,
   Helpers,
   HelpersTaon,
+  UtilsGit,
   UtilsNpm,
   UtilsTypescript,
   UtilsVSCode,
@@ -412,7 +413,7 @@ export class $New extends BaseCli {
       );
     }
 
-    if (HelpersTaon.git.isInsideGitRepo(appLocation)) {
+    if (UtilsGit.isInsideGitRepo(appLocation)) {
       initGit = false;
       Helpers.info(
         `Not initing git since ${path.basename(appLocation)} is inside git repo`,
@@ -429,7 +430,7 @@ export class $New extends BaseCli {
       }
     }
     if (initGit) {
-      // if(HelpersTaon.git.)
+      // if(UtilsGit.)
       try {
         appProj.run('git add --all . && git commit -m "first"').sync();
       } catch (error) {
@@ -559,7 +560,7 @@ export class $New extends BaseCli {
       //   },
       // );
     } else {
-      await HelpersTaon.git.clone({
+      await UtilsGit.clone({
         cwd: repoRoot,
         url: repoUrl,
         override: true,

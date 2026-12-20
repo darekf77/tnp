@@ -26,7 +26,7 @@ import { _, crossPlatformPath, path, CoreModels } from 'tnp-core/src';
 import { CLI, UtilsOs } from 'tnp-core/src';
 import { fileName } from 'tnp-core/src';
 import { taonRepoPathUserInUserDirFn } from 'tnp-core/src';
-import { Helpers, BaseProjectResolver, HelpersTaon } from 'tnp-helpers/src';
+import { Helpers, BaseProjectResolver, HelpersTaon, UtilsGit } from 'tnp-helpers/src';
 
 import { lastTagToCheckoutForCurrentTaonCliVersion } from '../../app-utils';
 import {
@@ -668,7 +668,7 @@ ${Array.from(candidates)
 
     //#region pull master with tags
     try {
-      HelpersTaon.git.meltActionCommits(cwd);
+      UtilsGit.meltActionCommits(cwd);
     } catch (error) {}
     try {
       Helpers.run(
@@ -686,7 +686,7 @@ ${Array.from(candidates)
       );
     }
     try {
-      HelpersTaon.git.meltActionCommits(cwd);
+      UtilsGit.meltActionCommits(cwd);
     } catch (error) {}
     try {
       Helpers.run(`git reset --hard`, { cwd, output: false }).sync();
@@ -698,7 +698,7 @@ ${Array.from(candidates)
     // no need for checking out specific tag
 
     const tagToCheckout = lastTagToCheckoutForCurrentTaonCliVersion(cwd, this);
-    const currentBranch = HelpersTaon.git.currentBranchName(cwd);
+    const currentBranch = UtilsGit.currentBranchName(cwd);
 
     Helpers.taskStarted(
       `Checking out latest tag ${tagToCheckout} for taon framework...`,

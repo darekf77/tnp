@@ -11,6 +11,7 @@ import { fileName } from 'tnp-core/src';
 import {
   Helpers,
   HelpersTaon,
+  UtilsGit,
   UtilsTypescript,
   UtilsZip,
 } from 'tnp-helpers/src';
@@ -203,15 +204,15 @@ export abstract class BaseArtifact<
 
     if (!Helpers.exists(repoPath)) {
       Helpers.mkdirp(repoRoot);
-      await HelpersTaon.git.clone({
+      await UtilsGit.clone({
         cwd: repoRoot,
         url: repoUrl,
         override: true,
         destinationFolderName: repoName,
       });
     }
-    HelpersTaon.git.resetHard(repoPath);
-    HelpersTaon.git.checkout(repoPath, staticPagesRepoBranch, {
+    UtilsGit.resetHard(repoPath);
+    UtilsGit.checkout(repoPath, staticPagesRepoBranch, {
       createBranchIfNotExists: true,
       fetchBeforeCheckout: true,
       switchBranchWhenExists: true,
@@ -384,7 +385,7 @@ export abstract class BaseArtifact<
 
       if (!Helpers.exists(repoPath)) {
         Helpers.mkdirp(repoRoot);
-        await HelpersTaon.git.clone({
+        await UtilsGit.clone({
           cwd: repoRoot,
           url: repoUrl,
           override: true,
@@ -392,8 +393,8 @@ export abstract class BaseArtifact<
         });
       }
 
-      HelpersTaon.git.resetHard(repoPath);
-      HelpersTaon.git.checkout(repoPath, branchName, {
+      UtilsGit.resetHard(repoPath);
+      UtilsGit.checkout(repoPath, branchName, {
         createBranchIfNotExists: true,
         fetchBeforeCheckout: true,
         switchBranchWhenExists: true,
@@ -484,13 +485,13 @@ export abstract class BaseArtifact<
       await this.getStaticPagesClonedProjectLocation(releaseOptions);
 
     try {
-      await HelpersTaon.git.pullCurrentBranch(staticPagesProjLocation, {
+      await UtilsGit.pullCurrentBranch(staticPagesProjLocation, {
         // @ts-ignore TODO @REMOVE
         exitOnError: false,
       });
     } catch (error) {}
 
-    HelpersTaon.git.cleanRepoFromAnyFilesExceptDotGitFolder(
+    UtilsGit.cleanRepoFromAnyFilesExceptDotGitFolder(
       staticPagesProjLocation,
     );
 

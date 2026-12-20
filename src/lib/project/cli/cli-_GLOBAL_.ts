@@ -52,6 +52,7 @@ import {
   HelpersTaon,
   TypeOfMsgPrefixArr,
   BaseNodeModules,
+  UtilsGit,
 } from 'tnp-helpers/src';
 import { BaseCLiWorkerStartMode } from 'tnp-helpers/src';
 import {
@@ -1041,7 +1042,7 @@ ${this.project.children
   .filter(f =>
     f.git
       .lastCommitMessage()
-      .startsWith(HelpersTaon.git.getACTION_MSG_RESET_GIT_HARD_COMMIT()),
+      .startsWith(UtilsGit.getACTION_MSG_RESET_GIT_HARD_COMMIT()),
   )
   .map((c, index) => `${index + 1}. ${c.genericName}`)}
 

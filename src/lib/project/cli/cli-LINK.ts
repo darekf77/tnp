@@ -6,7 +6,7 @@ import {
 } from 'tnp-core/src';
 import { chalk, _, crossPlatformPath, path, UtilsOs } from 'tnp-core/src';
 import { UtilsTerminal } from 'tnp-core/src';
-import { Helpers, HelpersTaon } from 'tnp-helpers/src';
+import { Helpers, HelpersTaon, UtilsGit } from 'tnp-helpers/src';
 
 import {
   binMainProject,
@@ -224,7 +224,7 @@ export class $Link extends BaseCli {
     if (!Helpers.exists(repoPath)) {
       Helpers.mkdirp(repoRoot);
       try {
-        await HelpersTaon.git.clone({
+        await UtilsGit.clone({
           cwd: repoRoot,
           url: repoUrl,
           override: true,
@@ -236,8 +236,8 @@ export class $Link extends BaseCli {
     }
 
     try {
-      HelpersTaon.git.resetHard(repoPath);
-      HelpersTaon.git.checkout(repoPath, selectedBranch, {
+      UtilsGit.resetHard(repoPath);
+      UtilsGit.checkout(repoPath, selectedBranch, {
         createBranchIfNotExists: false,
         fetchBeforeCheckout: false,
         switchBranchWhenExists: false,

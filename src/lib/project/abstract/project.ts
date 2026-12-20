@@ -18,6 +18,7 @@ import {
   BaseProject,
   PushProcessOptions,
   HelpersTaon,
+  UtilsGit,
 } from 'tnp-helpers/src';
 
 import {
@@ -417,7 +418,7 @@ ${notVerfiedDeps.map(c => `- ${c}`).join('\n')}
         this.packageJson.setVersion(newVersion);
 
         // not need to encode env
-        await HelpersTaon.git.tagAndPushToGitRepo(this.location, {
+        await UtilsGit.tagAndPushToGitRepo(this.location, {
           newVersion,
           skipAskingQuestionBeforePush:
             releaseOptions.release.autoReleaseUsingConfig,
