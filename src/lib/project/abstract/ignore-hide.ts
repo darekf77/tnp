@@ -289,6 +289,7 @@ export class IgnoreHide extends BaseIgnoreHideHelpers<Project> {
       'dist*',
       'dist-*',
       'node_modules',
+      '**/node_modules',
       'package.json',
       'websql',
       'browser',

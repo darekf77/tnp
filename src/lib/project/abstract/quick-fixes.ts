@@ -642,7 +642,7 @@ ${THIS_IS_GENERATED_STRING}`,
       const isomoprhicPackages =
         this.project.packagesRecognition.allIsomorphicPackagesFromMemory;
 
-      Helpers.logInfo(`Saving release tailwind ${tailWindFileNgProjAbsPath}`);
+      Helpers.log(`Saving release tailwind ${tailWindFileNgProjAbsPath}`);
       const allFoldersWithHtml = isomoprhicPackages
         .map(c => {
           return this.project.pathFor([
@@ -655,7 +655,7 @@ ${THIS_IS_GENERATED_STRING}`,
         .filter(f => Helpers.exists(f))
         .map(c => c.replace(`${this.project.location}/`, ''));
 
-      Helpers.logInfo(
+      Helpers.log(
         `Fixing tailwindcss import for release: ${tailWindFileNgProjAbsPath}`,
       );
       return `${tailwindscsimportSourceNone}
