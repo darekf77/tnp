@@ -422,6 +422,8 @@ export async function run(
       ilvscodepluginprod: 'install:locally:vscode:prod',
       ilclitool: 'install:locally:vscode:cli:tool',
       ilclitoolprod: 'install:locally:vscode:cli:tool:prod',
+      ilios: 'install:locally:ios:app',
+      ilandroid: 'install:locally:android:app',
       cil: 'release:clear:install:locally',
       'install:locally': 'release:install:locally',
       cinit: 'init:clearInit',
