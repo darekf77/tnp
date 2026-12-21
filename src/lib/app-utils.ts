@@ -357,7 +357,7 @@ export const filterChildren = (
 //#endregion
 
 //#region transform env function to browser
-export function transformEnvFunctionToBrowser(
+export function transformEnvFunctionToBrowserVersion(
   functionAsString: string,
 ): string {
   //#region @backendFunc

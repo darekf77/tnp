@@ -167,6 +167,7 @@ export class SecretEnv extends BaseFeatureForProject<Project> {
   }
   //#endregion
 
+  //#region API / recreat temp env
   async recreateTempEnv(decode = false): Promise<void> {
     //#region @backendFunc
     while (true) {
@@ -211,6 +212,7 @@ export class SecretEnv extends BaseFeatureForProject<Project> {
     }
     //#endregion
   }
+  //#endregion
 
   //#region API / decode temp env
   async decodeTempEnv(masterPassword?: string): Promise<void> {

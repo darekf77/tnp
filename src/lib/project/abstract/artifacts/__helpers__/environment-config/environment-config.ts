@@ -21,6 +21,7 @@ import {
 import { Helpers } from 'tnp-helpers/src';
 import { register } from 'ts-node';
 
+import { transformEnvFunctionToBrowserVersion } from '../../../../../app-utils';
 import {
   coreRequiredEnvironments,
   DUMMY_LIB,
@@ -40,9 +41,9 @@ import {
   EnvOptions,
   ReleaseArtifactTaon,
   ReleaseArtifactTaonNamesArr,
+  ReleaseType,
 } from '../../../../../options';
 import type { Project } from '../../../project';
-import { transformEnvFunctionToBrowser } from '../../../../../app-utils';
 
 //#endregion
 
@@ -398,7 +399,7 @@ export class EnvironmentConfig // @ts-ignore TODO weird inheritance problem
           // }
 
           const stringValFromFun = _.isFunction(val)
-            ? transformEnvFunctionToBrowser(val?.toString())
+            ? transformEnvFunctionToBrowserVersion(val?.toString())
             : void 0;
 
           if (isOK) {
@@ -536,7 +537,9 @@ ${THIS_IS_GENERATED_INFO_COMMENT}`,
     Helpers.remove(this.project.pathFor(tmpEnvFolder));
     Helpers.mkdirp(this.project.pathFor(tmpEnvFolder));
     await this.project.secretEnv.recreateTempEnv(
-      !!envOptions.release.releaseType,
+      !!envOptions.release.releaseType &&
+        envOptions.release.targetArtifact !==
+          ReleaseArtifactTaon.NPM_LIB_PKG_AND_CLI_TOOL,
     );
 
     //#endregion
