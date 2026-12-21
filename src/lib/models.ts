@@ -3,6 +3,7 @@ import { PackageJson } from 'tnp-helpers/src';
 
 import type { ReleaseArtifactTaon, ReleaseType } from './options';
 import type { globaLoaders } from './project/abstract/artifacts/__helpers__/inside-structures/structs/loaders/loaders';
+import type { MobileTarget } from './project/abstract/artifacts/mobile-app/artifact-mobile-app.models';
 import type { Project } from './project/abstract/project';
 
 export namespace Models {
@@ -28,8 +29,6 @@ export namespace Models {
 
   //#region site option
   export type NewSiteType = 'default' | 'docs' | 'baseline' | 'baseline-docs';
-
-  export type MobileTarget = 'ios' | 'android';
 
   export type NewSiteOptions = {
     name?: string;
@@ -184,6 +183,11 @@ export namespace Models {
      * cloudFlareAccountSubdomain === "accountName"
      */
     cloudFlareAccountSubdomain?: string;
+
+    /**
+     * Required for releasing iOS app
+     */
+    appleDeveloperTeamId?: string;
 
     /**
      * (STANDALONE) Application ID for standalone project.

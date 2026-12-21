@@ -1,8 +1,9 @@
 //#region imports
-import { _ } from 'tnp-core/src';
+import { _, chalk } from 'tnp-core/src';
 import { Helpers, HelpersTaon } from 'tnp-helpers/src';
 
 import { BaseCli } from './base-cli';
+import { ArtifactMobileAppUtils } from '../abstract/artifacts/mobile-app/artifact-mobile-app.utils';
 //#endregion
 
 // @ts-ignore TODO weird inheritance problem
@@ -56,6 +57,32 @@ export class $Run extends BaseCli {
     //#endregion
   }
   //#endregion
+
+  async devices() {
+    //#region @backendFunc
+    if (process.platform === 'darwin') {
+      Helpers.info(chalk.bold(`iOS devices`));
+      {
+        const devices = await ArtifactMobileAppUtils.getLocalDevices('ios');
+        Helpers.info(
+          devices
+            .map(c => chalk.green(`(${c.kind}) ${chalk.bold(c.name)} ${c.id}`))
+            .join('\n'),
+        );
+      }
+    }
+    Helpers.info(chalk.bold(`Android devices`));
+    {
+      const devices = await ArtifactMobileAppUtils.getLocalDevices('android');
+      Helpers.info(
+        devices
+          .map(c => chalk.magenta(`(${c.kind}) ${chalk.bold(c.name)} ${c.id}`))
+          .join('\n'),
+      );
+    }
+    this._exit(0);
+    //#endregion
+  }
 }
 
 export default {

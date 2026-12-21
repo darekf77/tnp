@@ -499,7 +499,7 @@ export class InsideStructAngularApp extends BaseInsideStruct {
 
           if (this.isElectron) {
             //#region electron DONE
-            (() => {
+            await (async () => {
               const electronBackend = this.project.pathFor(
                 replacement(distMainProject),
               );
@@ -530,9 +530,9 @@ export class InsideStructAngularApp extends BaseInsideStruct {
               });
 
               // TODO @LAST why this is not sync
-              packageJson.setName(this.project.name);
+              await packageJson.setName(this.project.name);
               if (this.initOptions.release.releaseType) {
-                packageJson.setMainProperty(
+                await packageJson.setMainProperty(
                   `${electronNgProj}/${indexJSElectronDist}`,
                 );
               }

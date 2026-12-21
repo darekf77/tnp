@@ -91,7 +91,7 @@ export class Capacitor extends BaseFeatureForProject<Project> {
     //   this.project.run(`npm-run cap add ${platform}`).sync();
     // }
     this.copyNativeFiles();
-
+    // this.copyMobileIcons();
     if (process.platform !== 'win32') {
       if (envOptions.release.targetMobile === 'android') {
         try {
@@ -238,6 +238,48 @@ export class Capacitor extends BaseFeatureForProject<Project> {
     this.project
       .run(`npm-run cap open ${envOptions.release.targetMobile}`)
       .sync();
+    //#endregion
+  }
+
+  private copyMobileIcons(): void {
+    //#region @backendFunc
+    const project = this.project;
+    const pwa = 'src/assets/generated/pwa';
+    const android = 'native/android/app/src/main/res';
+    const ios = 'native/ios/App/App/Assets.xcassets';
+
+    //#region iOS
+    UtilsFilesFoldersSync.copyFile(
+      project.pathFor(`${pwa}/apple-touch-icon-1024x1024.png`),
+      project.pathFor(`${ios}/AppIcon.appiconset/AppIcon-512@2x.png`),
+    );
+    //#endregion
+
+    //#region Android
+    const densities = {
+      mdpi: 48,
+      hdpi: 72,
+      xhdpi: 96,
+      xxhdpi: 144,
+      xxxhdpi: 192,
+    };
+
+    for (const [density, size] of Object.entries(densities)) {
+      const source = project.pathFor(
+        `${pwa}/android-chrome-${size}x${size}.png`,
+      );
+
+      UtilsFilesFoldersSync.copyFile(
+        source,
+        project.pathFor(`${android}/mipmap-${density}/ic_launcher.png`),
+      );
+
+      UtilsFilesFoldersSync.copyFile(
+        source,
+        project.pathFor(`${android}/mipmap-${density}/ic_launcher_round.png`),
+      );
+    }
+    //#endregion
     //#endregion
   }
 

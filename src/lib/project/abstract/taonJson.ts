@@ -833,6 +833,12 @@ export class TaonJson extends BaseFeatureForProject<Project> {
   }
   //#endregion
 
+  get appleDeveloperTeamId(): string {
+    //#region @backendFunc
+    return (this.data as Models.TaonJsonStandalone)?.appleDeveloperTeamId;
+    //#endregion
+  }
+
   //#region override mobile app name setter
   set overrideMobileAppName(value: string) {
     //#region @backend

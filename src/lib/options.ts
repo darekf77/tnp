@@ -10,8 +10,9 @@ import { Helpers } from 'tnp-core/src';
 import { CoreModels, _, crossPlatformPath } from 'tnp-core/src';
 
 import { DOCKER_TEMPLATES } from './constants';
-import { EnvOptionsRequiredKeys } from './options-required-keys';
 import { Models } from './models';
+import { EnvOptionsRequiredKeys } from './options-required-keys';
+import type { MobileTarget } from './project/abstract/artifacts/mobile-app/artifact-mobile-app.models';
 import type { Project } from './project/abstract/project';
 
 //#region release artifact taon
@@ -447,7 +448,7 @@ class EnvOptionsLoading {
 class EnvOptionsRelease {
   declare taonInstanceIp?: string;
 
-  declare targetMobile?: Models.MobileTarget;
+  declare targetMobile?: MobileTarget;
 
   /**
    * new version resolve at the beginning of release process

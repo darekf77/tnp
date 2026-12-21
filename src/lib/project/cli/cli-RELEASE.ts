@@ -12,6 +12,7 @@ import {
   ReleaseType,
   ReleaseArtifactTaonNamesArr,
 } from '../../options';
+import { ArtifactMobileAppUtils } from '../abstract/artifacts/mobile-app/artifact-mobile-app.utils';
 import type { Project } from '../abstract/project';
 
 import { BaseCli } from './base-cli';
@@ -184,6 +185,13 @@ class $Release extends BaseCli {
 
   //#endregion
 
+  async iosTeamId() {
+    //#region @backendFunc
+    const teamId = await ArtifactMobileAppUtils.getCurrentUserTeamId();
+    console.log(`Team id = ${teamId}`);
+    this._exit();
+    //#endregion
+  }
 }
 
 export default {

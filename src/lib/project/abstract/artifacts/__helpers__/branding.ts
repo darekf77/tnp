@@ -1,5 +1,5 @@
 //#region imports
-import { config, fileName, LibTypeEnum } from 'tnp-core/src';
+import { child_process, config, fileName, LibTypeEnum } from 'tnp-core/src';
 import { CoreModels, crossPlatformPath, path } from 'tnp-core/src';
 import { fse } from 'tnp-core/src';
 import { _ } from 'tnp-core/src';
@@ -192,10 +192,43 @@ export class Branding extends BaseFeatureForProject<Project> {
       console.error(errMsg); // Error description e.g. "An unknownn error has occurred"
     }
 
+    try {
+      Helpers.info(`Brading for mobile`);
+      if (this.project.taonJson.useMobileNativeCapacitor) {
+        await this.generateMobileAssets(this.project);
+      }
+    } catch (error) {
+      console.log(error);
+      Helpers.error(`Not able to create branding for mobile.`, true, true);
+    }
+
     Helpers.log(`Project ${proj.genericName} branding ended`);
     //#endregion
   }
   //#endregion
+
+  private generateMobileAssets(project: Project): void {
+    //#region @backendFunc
+    const command = [
+      'npx --yes @capacitor/assets generate',
+      '--android',
+      '--ios',
+      '--androidProject native/android',
+      '--iosProject native/ios/App',
+      '--assetPath .',
+      '--iconBackgroundColor "#ffffff"',
+      '--iconBackgroundColorDark "#ffffff"',
+      '--splashBackgroundColor "#ffffff"',
+      '--splashBackgroundColorDark "#111111"',
+      '--logoSplashScale 0.3',
+    ].join(' ');
+
+    child_process.execSync(command, {
+      cwd: project.location,
+      stdio: 'inherit',
+    });
+    //#endregion
+  }
 
   //#region create logo for vscode plugin release
   async createPngIconsFromPngLogo(

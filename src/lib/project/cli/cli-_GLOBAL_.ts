@@ -2469,7 +2469,13 @@ ${error instanceof Error ? error.stack || error.message : String(error)}`,
           proceed = true;
         }
         Helpers.error(
-          `Conflicting packages found: ${conflictingPackages.join(', ')}`,
+          `Conflicting packages found: ${conflictingPackages.join(', ')}
+
+          use: ${config.frameworkName} install --force
+
+          to force install packages that are missing in core container.
+
+          `,
           proceed,
           true,
         );
