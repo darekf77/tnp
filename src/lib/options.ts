@@ -10,7 +10,7 @@ import { Helpers } from 'tnp-core/src';
 import { CoreModels, _, crossPlatformPath } from 'tnp-core/src';
 
 import { DOCKER_TEMPLATES } from './constants';
-import { EnvOptionsRequiredKeys } from './env-optoins-required-keys';
+import { EnvOptionsRequiredKeys } from './options-required-keys';
 import { Models } from './models';
 import type { Project } from './project/abstract/project';
 
