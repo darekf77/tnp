@@ -500,14 +500,18 @@ export class ${className} extends TaonBaseMigration {
   //#${'end' + 'reg' + 'ion'}
 
   //#${'reg' + 'ion'} up
-  async up(queryRunner: QueryRunner): Promise<void> {
-    // Apply database changes
+  async up(queryRunner: Pick<QueryRunner, 'query'>): Promise<void> {
+    // 1. Apply database changes.
+    // 2. Please only use queryRunner.query() method.
+    // 3. Do not use any Ts/Js conditions here.
   }
   //#${'end' + 'reg' + 'ion'}
 
   //#${'reg' + 'ion'} down
-  async down(queryRunner: QueryRunner): Promise<void> {
-    // Revert database changes
+  async down(queryRunner: Pick<QueryRunner, 'query'>): Promise<void> {
+    // 1. Revert database changes.
+    // 2. Please only use queryRunner.query() method.
+    // 3. Do not use any Ts/Js conditions here.
   }
   //#${'end' + 'reg' + 'ion'}
 }

@@ -19,7 +19,7 @@ export class TaonProjectsContext_1737301724542_addingSampleData extends TaonBase
   }
 
   // @ts-ignore
-  async up(queryRunner: QueryRunner): Promise<any> {
+  async up(queryRunner: Pick<QueryRunner, 'query'>): Promise<any> {
     // do "something" in db
     const environmentNames = [
       'dev',
