@@ -24,7 +24,12 @@ import {
 } from 'tnp-core/src';
 import { _ } from 'tnp-core/src';
 import { fileName } from 'tnp-core/src';
-import { BasePackageJson, Helpers, HelpersTaon, UtilsGit } from 'tnp-helpers/src';
+import {
+  BasePackageJson,
+  Helpers,
+  HelpersTaon,
+  UtilsGit,
+} from 'tnp-helpers/src';
 import { ProcessStartOptions } from 'tnp-core/src';
 import {
   angularProjProxyPath,
@@ -295,7 +300,9 @@ export class ArtifactNpmLibAndCliTool extends BaseArtifact<
 
     if (
       this.project.watcher.isTaonLightWatcherMode &&
-      !buildOptions.release.installLocally
+      (!buildOptions.release.installLocally ||
+        (buildOptions.release.installLocally &&
+          buildOptions.release.targetMobile))
     ) {
       if (!optionsBuildPartial || !optionsBuildPartial.normalBuildBeforeProd) {
         Helpers.info(`Creating server for project build.`);
@@ -769,7 +776,9 @@ export class ArtifactNpmLibAndCliTool extends BaseArtifact<
     if (!buildOptions.build.watch) {
       if (
         this.project.watcher.isTaonLightWatcherMode &&
-        !buildOptions.release.installLocally
+        (!buildOptions.release.installLocally ||
+          (buildOptions.release.installLocally &&
+            buildOptions.release.targetMobile))
       ) {
         await this.taonBuildObserver.updateAction({
           info: {
