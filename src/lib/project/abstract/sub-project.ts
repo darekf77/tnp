@@ -145,7 +145,7 @@ export class SubProject extends BaseFeatureForProject<Project> {
   ): Promise<void> {
     //#region @backendFunc
     opt = opt || {};
-    const choices = TempalteSubprojectTypeArr.reduce((a, b) => {
+    const choices = TempalteSubprojectTypeArr.reverse().reduce((a, b) => {
       return {
         ...a,
         [b]: {

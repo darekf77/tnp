@@ -892,7 +892,7 @@ export class BrowserCodeCut {
               '/* tailwind import separated */\n',
             );
         } else {
-          Helpers.logInfo(`Does not include tailwind.css`);
+          Helpers.log(`Does not include tailwind.css`);
         }
         //#endregion
 
@@ -932,7 +932,7 @@ export class BrowserCodeCut {
               !currentContentTailwindCss ||
               currentContentTailwindCss !== newContentTailwindCss
             ) {
-              Helpers.logInfo(`Updating tailwind.css`);
+              Helpers.log(`Updating tailwind.css`);
               UtilsFilesFoldersSync.writeFile(
                 tailWindFileNgProjAbsPath,
                 newContentTailwindCss,

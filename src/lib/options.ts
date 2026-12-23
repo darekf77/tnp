@@ -558,6 +558,8 @@ class EnvOptionsRelease {
    */
   declare envNumber: number | undefined;
 
+  declare skipMinifyCloudflare?: boolean;
+
   declare cli: Partial<EnvOptionsBuildCli>;
 
   declare nodeBackendApp: Partial<EnvOptionsNodeBackendApp>;
@@ -1189,6 +1191,7 @@ export const EnvOptionsDummyWithAllProps = EnvOptions.from({
       obscure: '-' as any,
       compress: '-' as any,
     },
+    skipMinifyCloudflare: '-' as any,
     nodeBackendApp: {
       minify: '-' as any,
     },

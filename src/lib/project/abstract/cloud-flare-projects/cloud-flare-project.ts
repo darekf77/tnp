@@ -38,6 +38,7 @@ import {
   buildDevMinifyJS,
   buildDevNormalJS,
   buildJSprod,
+  buildJSprodNoMinify,
   distFromWorkerBuild,
   dotEnvFile,
   externalJs,
@@ -120,13 +121,13 @@ export class CloudFlareSubProject {
     }
   }
 
-  wranglerJsonSetDeployMode(): void {
+  wranglerJsonSetDeployMode(skipMinify: boolean = false): void {
     if (
       this.selectedTempalte ===
       TempalteSubprojectType.TAON_CUSTOM_CLOUDFLARE_WORKER
     ) {
       HelpersTaon.setValueToJSONC([this.cwdWorker, wranglerJsonC], 'build', {
-        command: `npm-run bun run ${buildJSprod}`,
+        command: `npm-run bun run ${skipMinify ? buildJSprodNoMinify : buildJSprod}`,
       });
 
       HelpersTaon.setValueToJSONC([this.cwdWorker, wranglerJsonC], 'assets', {
@@ -804,7 +805,9 @@ ORDER BY name;
 
     while (true) {
       try {
-        this.wranglerJsonSetDeployMode();
+        this.wranglerJsonSetDeployMode(
+          !!releaseOptions.release.skipMinifyCloudflare,
+        );
         Helpers.taskStarted(`Deploying worker to cloud flare...`);
 
         const masterKey = await this.getMaterKey();

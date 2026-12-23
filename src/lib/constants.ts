@@ -952,6 +952,7 @@ export const externalJs = `external.js`;
 export const buildDevMinifyJS = `build.dev-minify.js`;
 export const buildDevNormalJS = `build.dev-normal.js`;
 export const buildJSprod = `build.prod.js`;
+export const buildJSprodNoMinify = `build.prod-nominify.js`;
 
 export const wranglerJsonC = `wrangler.jsonc`;
 
