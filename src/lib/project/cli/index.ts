@@ -1,5 +1,6 @@
 //#region  @backend
 import GLOBAL from './cli-_GLOBAL_';
+import ANDROID from './cli-ANDROID';
 import APP from './cli-APP';
 import BRANDING from './cli-BRANDING';
 import BUILD from './cli-BUILD';
@@ -14,6 +15,7 @@ import FILE_SYNC from './cli-FILE_SYNC';
 import GENERATE from './cli-GENERATE';
 import INIT from './cli-INIT';
 import INSTALL_LOCALLY from './cli-INSTALL_LOCALLY';
+import IOS from './cli-IOS';
 import LANG from './cli-LANG';
 import LINK from './cli-LINK';
 import MIGRATION from './cli-MIGRATION';
@@ -59,6 +61,8 @@ export default [
   SUB_PROJECT,
   ENV,
   CHECK,
+  ANDROID,
+  IOS,
 ];
 
 //#endregion

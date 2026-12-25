@@ -30,6 +30,8 @@ export class ArtifactMobileApp extends BaseArtifact<
   },
   ReleasePartialOutput
 > {
+  teamId?: string;
+
   constructor(project: Project) {
     super(project, ReleaseArtifactTaon.MOBILE_APP);
   }
@@ -38,6 +40,11 @@ export class ArtifactMobileApp extends BaseArtifact<
   async clearPartial(options: EnvOptions): Promise<void> {
     //#region @backendFunc
     Helpers.remove(this.project.pathFor('tmp-mobile-release'));
+
+    if (this.project.taonJson.skipStoringNativeFolderInRepo) {
+      Helpers.remove(this.project.pathFor('native'));
+    }
+
     //#endregion
   }
   //#endregion
@@ -53,14 +60,20 @@ export class ArtifactMobileApp extends BaseArtifact<
       await this.project.capacitor.init(initOptions);
 
       //#region inject team id for ios
-      if (process.platform === 'darwin') {
-        let teamId = this.project.taonJson.appleDeveloperTeamId;
-        if (!teamId) {
-          teamId = await ArtifactMobileAppUtils.getCurrentUserTeamId();
+      if (
+        process.platform === 'darwin' &&
+        !(
+          initOptions.release.targetMobile === 'ios' &&
+          initOptions.release.installLocally
+        )
+      ) {
+        this.teamId = this.project.taonJson.appleDeveloperTeamId;
+        if (!this.teamId) {
+          this.teamId = await ArtifactMobileAppUtils.getCurrentUserTeamId();
         }
 
-        if (teamId) {
-          await ArtifactMobileAppUtils.injectTeamId(this.project, teamId);
+        if (this.teamId) {
+          await this.project.nativeIos.injectTeamId(this.teamId);
         } else {
           Helpers.error(
             `Apple team id not available for current developer.`,
@@ -70,6 +83,10 @@ export class ArtifactMobileApp extends BaseArtifact<
         }
       }
       //#endregion
+
+      if (initOptions.release.targetMobile === 'android') {
+        this.project.nativeAndroid.configureGradleMemory();
+      }
     }
 
     return initOptions;
@@ -93,6 +110,9 @@ export class ArtifactMobileApp extends BaseArtifact<
       throw new Error('Building iOS applications requires macOS');
     }
 
+    const installLocally = !!buildOptions.release.installLocally;
+    const localIos = target === 'ios' && installLocally;
+
     const envKey = 'TAON_CAPACITOR_DEV_SERVER_URL';
     const previousValue = process.env[envKey];
     const cleanup: ReleaseCleanup = [];
@@ -106,26 +126,48 @@ export class ArtifactMobileApp extends BaseArtifact<
       // Production always uses bundled Angular assets.
       delete process.env[envKey];
 
-      if (signRelease) {
+      //#region prepare release signing
+      // Android always uses the release keystore, including local installs.
+      // Local iOS builds use automatic development signing during installation.
+      if (signRelease && !localIos) {
         Helpers.info(`Validating ${target} release signing configuration...`);
 
         const tmpRoot = this.project.pathFor('tmp-mobile-release');
-        fse.mkdirSync(tmpRoot, { recursive: true, mode: 0o700 });
 
-        // Each release has its own files; failed builds cannot reuse old output.
+        fse.mkdirSync(tmpRoot, {
+          recursive: true,
+          mode: 0o700,
+        });
+
+        // Each release has its own files to prevent reuse of old output.
         releaseRoot = fse.mkdtempSync(path.join(tmpRoot, `${target}-`));
         signingDir = path.join(releaseRoot, 'signing');
+
         fse.mkdirSync(signingDir, { mode: 0o700 });
 
-        signing = await ArtifactMobileAppUtils.prepareReleaseSigning(
-          this.project,
-          target,
-          buildOptions,
-          signingDir,
-          cleanup,
-        );
-      }
+        if (target === 'android') {
+          signing = await this.project.nativeAndroid.prepareAndroidRelease(
+            buildOptions,
+            signingDir,
+          );
+        } else {
+          signing = await this.project.nativeIos.prepareIosRelease(
+            buildOptions,
+            signingDir,
+            cleanup,
+            this.teamId!,
+          );
+        }
 
+        if (!signing || signing.target !== target) {
+          throw new Error(
+            `Invalid release signing configuration for ${target}`,
+          );
+        }
+      }
+      //#endregion
+
+      //#region build Angular application
       const { appDistOutBrowserAngularAbsPath } =
         await this.artifacts.angularNodeApp.buildPartial(
           buildOptions.clone({
@@ -139,9 +181,14 @@ export class ArtifactMobileApp extends BaseArtifact<
             release: {
               targetArtifact: ReleaseArtifactTaon.ANGULAR_NODE_APP,
             },
+            website: {
+              useDomain: installLocally,
+            },
           }),
         );
+      //#endregion
 
+      //#region prepare Capacitor web assets
       const mobileDistLocation = this.project.capacitor.mobileDistLocation;
 
       Helpers.remove(mobileDistLocation);
@@ -151,35 +198,74 @@ export class ArtifactMobileApp extends BaseArtifact<
         mobileDistLocation,
       );
 
-      // Keep using Taon's existing Capacitor synchronization mechanism.
       await this.project.capacitor.init(buildOptions);
+      //#endregion
 
+      //#region build native application
       Helpers.info(`Building native ${target} application...`);
 
       let mobileBuildOutputLocation: string;
+      let localTeamId: string | undefined;
 
-      if (signing && releaseRoot && signingDir) {
+      if (localIos) {
+        //#region iOS local installation
+        // Device selection determines the SDK and signing requirements.
+        // The actual native build happens during installation.
+        localTeamId =
+          process.env.IOS_RELEASE_TEAM_ID?.trim() ||
+          this.project.taonJson.appleDeveloperTeamId ||
+          this.teamId ||
+          (await ArtifactMobileAppUtils.getCurrentUserTeamId());
+
+        const root = this.project.pathFor('tmp-mobile-release');
+
+        fse.mkdirSync(root, {
+          recursive: true,
+          mode: 0o700,
+        });
+
+        // Never use the synced web directory as removable release output.
+        releaseRoot = fse.mkdtempSync(path.join(root, 'ios-local-'));
+        mobileBuildOutputLocation = releaseRoot;
+        //#endregion
+      } else if (signRelease) {
+        //#region signed release
+        // A release must never silently fall back to a regular build.
+        if (
+          !signing ||
+          !releaseRoot ||
+          !signingDir ||
+          signing.target !== target
+        ) {
+          throw new Error(
+            `Missing or invalid release signing configuration for ${target}`,
+          );
+        }
+
         mobileBuildOutputLocation = path.join(releaseRoot, 'output');
 
         if (signing.target === 'android') {
-          ArtifactMobileAppUtils.buildAndroidRelease(
-            this.project,
+          //#region Android signed release
+          this.project.nativeAndroid.buildAndroidRelease(
             signing,
             signingDir,
             mobileBuildOutputLocation,
-            !!buildOptions.release.installLocally,
+            installLocally,
           );
+          //#endregion
         } else {
-          ArtifactMobileAppUtils.buildIosRelease(
-            this.project,
+          //#region iOS signed release
+          this.project.nativeIos.buildIosRelease(
             signing,
             signingDir,
             mobileBuildOutputLocation,
             cleanup,
           );
+          //#endregion
         }
+        //#endregion
       } else {
-        // Preserve the existing behavior for regular, non-release builds.
+        //#region regular non-release build
         if (target === 'android') {
           this.project
             .run('npm-run cap build android --androidreleasetype AAB')
@@ -195,7 +281,9 @@ export class ArtifactMobileApp extends BaseArtifact<
             ? 'native/android/app/build/outputs/bundle/release'
             : 'native/ios/App/build',
         );
+        //#endregion
       }
+      //#endregion
 
       Helpers.info(`Mobile build output: ${mobileBuildOutputLocation}`);
 
@@ -203,11 +291,11 @@ export class ArtifactMobileApp extends BaseArtifact<
 
       return {
         mobileBuildOutputLocation,
-        iosTeamId: signing?.target === 'ios' ? signing.teamId : undefined,
+        iosTeamId: signing?.target === 'ios' ? signing.teamId : localTeamId,
       };
     } finally {
-      // External resources (iOS profiles/keychains) must be cleaned up before
-      // their backing files in the temporary project directory are removed.
+      //#region cleanup signing resources
+      // Remove external iOS profiles and keychains before their backing files.
       for (const dispose of cleanup.reverse()) {
         try {
           dispose();
@@ -221,10 +309,17 @@ export class ArtifactMobileApp extends BaseArtifact<
 
       try {
         if (signingDir) {
-          fse.rmSync(signingDir, { recursive: true, force: true });
+          fse.rmSync(signingDir, {
+            recursive: true,
+            force: true,
+          });
         }
+
         if (releaseRoot && !releaseSucceeded) {
-          fse.rmSync(releaseRoot, { recursive: true, force: true });
+          fse.rmSync(releaseRoot, {
+            recursive: true,
+            force: true,
+          });
         }
       } finally {
         if (previousValue === undefined) {
@@ -233,6 +328,7 @@ export class ArtifactMobileApp extends BaseArtifact<
           process.env[envKey] = previousValue;
         }
       }
+      //#endregion
     }
     //#endregion
   }
@@ -245,18 +341,24 @@ export class ArtifactMobileApp extends BaseArtifact<
     iosTeamId?: string,
   ): Promise<boolean> {
     //#region @backendFunc
-    return ArtifactMobileAppUtils.installLocally(
-      this.project,
-      target,
-      outputDir,
-      iosTeamId,
-    );
+
+    if (target === 'android') {
+      return this.project.nativeAndroid.installAndroidLocally(outputDir);
+    }
+
+    if (target === 'ios') {
+      return this.project.nativeIos.installIosLocally(iosTeamId, outputDir);
+    }
+    return false;
     //#endregion
   }
   //#endregion
 
   //#region methods / release signing / public compatibility
-  async resolveAndroidReleaseConfig(
+  /**
+   * @deprecated why would I need this
+   */
+  private async resolveAndroidReleaseConfig(
     previous: Record<(typeof ANDROID_SIGNING_KEYS)[number], string>,
     signingDir: string,
   ): Promise<typeof previous> {
@@ -268,13 +370,16 @@ export class ArtifactMobileApp extends BaseArtifact<
     //#endregion
   }
 
-  async resolveIosReleaseConfig(
+  /**
+   * @deprecated why would I need this
+   */
+  private async resolveIosReleaseConfig(
     previous: Record<(typeof IOS_SIGNING_KEYS)[number], string>,
   ): Promise<typeof previous> {
     //#region @backendFunc
-    return ArtifactMobileAppUtils.resolveIosReleaseConfig(
-      this.project,
+    return this.project.nativeIos.resolveIosReleaseConfig(
       previous,
+      this.teamId!,
     );
     //#endregion
   }
@@ -343,10 +448,8 @@ export class ArtifactMobileApp extends BaseArtifact<
       }
     }
 
-    // Preserve the existing release command's exit behavior.
-    process.exit(0);
     return {
-      releaseType: releaseOptions.release.releaseType,
+      releaseType: releaseOptions.release.releaseType!,
       releaseProjPath: mobileBuildOutputLocation,
       projectsReposToPush,
       projectsReposToPushAndTag,

@@ -1,5 +1,11 @@
 //#region imports
-import { child_process, config, fileName, LibTypeEnum } from 'tnp-core/src';
+import {
+  child_process,
+  config,
+  fileName,
+  LibTypeEnum,
+  UtilsTerminal,
+} from 'tnp-core/src';
 import { CoreModels, crossPlatformPath, path } from 'tnp-core/src';
 import { fse } from 'tnp-core/src';
 import { _ } from 'tnp-core/src';
@@ -191,24 +197,37 @@ export class Branding extends BaseFeatureForProject<Project> {
       const errMsg = error instanceof Error ? error.message : error;
       console.error(errMsg); // Error description e.g. "An unknownn error has occurred"
     }
-
-    try {
-      Helpers.info(`Brading for mobile`);
-      if (this.project.taonJson.useMobileNativeCapacitor) {
-        await this.generateMobileAssets(this.project);
-      }
-    } catch (error) {
-      console.log(error);
-      Helpers.error(`Not able to create branding for mobile.`, true, true);
-    }
+    await this.generateMobileAssets();
 
     Helpers.log(`Project ${proj.genericName} branding ended`);
     //#endregion
   }
   //#endregion
 
-  private generateMobileAssets(project: Project): void {
+  async generateMobileAssets(): Promise<void> {
     //#region @backendFunc
+    while (true) {
+      try {
+        Helpers.info(`Branding for mobile`);
+        if (this.project.taonJson.useMobileNativeCapacitor) {
+          await this.capacitorAssets();
+        }
+        break;
+      } catch (error) {
+        Helpers.error(`Not able to create branding for mobile.`, true, true);
+        const tryAgain =
+          await UtilsTerminal.pressAnyKeyToTryAgainErrorOccurred(error);
+        if (!tryAgain) {
+          break;
+        }
+      }
+    }
+    //#endregion
+  }
+
+  private capacitorAssets(): void {
+    //#region @backendFunc
+    const project = this.project;
     const command = [
       'npx --yes @capacitor/assets generate',
       '--android',

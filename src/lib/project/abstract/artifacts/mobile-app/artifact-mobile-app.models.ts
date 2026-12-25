@@ -62,7 +62,8 @@ export const IOS_SIGNING_KEYS = [
 ] as const;
 
 export type MobileSigningKey =
-  (typeof ANDROID_SIGNING_KEYS)[number] | (typeof IOS_SIGNING_KEYS)[number];
+  | (typeof ANDROID_SIGNING_KEYS)[number]
+  | (typeof IOS_SIGNING_KEYS)[number];
 
 export interface AndroidReleaseSigning {
   target: 'android';

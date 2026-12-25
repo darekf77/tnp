@@ -1,5 +1,12 @@
 //#region imports
-import { config, LibTypeEnum, UtilsOs, UtilsTempFolder } from 'tnp-core/src';
+import {
+  child_process,
+  config,
+  LibTypeEnum,
+  UtilsOs,
+  UtilsTempFolder,
+  UtilsTerminal,
+} from 'tnp-core/src';
 import {
   CoreModels,
   _,
@@ -22,10 +29,12 @@ import { EnvOptions } from '../../options';
 import type { Project } from '../abstract/project';
 
 import { BaseCli } from './base-cli';
+import { ArtifactMobileAppUtils } from '../abstract/artifacts/mobile-app/artifact-mobile-app.utils';
 //#endregion
 
 // @ts-ignore TODO weird inheritance problem
 export class $Open extends BaseCli {
+  //#region API /
   public _() {
     Helpers.info('Opening folder...');
     let pathToFolder = this.firstArg;
@@ -38,7 +47,9 @@ export class $Open extends BaseCli {
     Helpers.openFolderInFileExplorer(pathToFolder);
     this._exit();
   }
+  //#endregion
 
+  //#region methods / temp
   async temp() {
     //#region @backendFunc
     const editor = await this.ins.editor();
@@ -49,7 +60,9 @@ export class $Open extends BaseCli {
     this._exit();
     //#endregion
   }
+  //#endregion
 
+  //#region methods / core container
   async CORE_CONTAINER() {
     if (!this.project?.framework?.coreContainer) {
       Helpers.error(`This is not taon project`);
@@ -57,7 +70,9 @@ export class $Open extends BaseCli {
     await this.project?.framework?.coreContainer?.openInEditor();
     this._exit();
   }
+  //#endregion
 
+  //#region methods / core project
   async CORE_PROJECT() {
     if (!this.project?.framework?.coreProject) {
       Helpers.error(`This is not taon project`);
@@ -65,7 +80,9 @@ export class $Open extends BaseCli {
     await this.project?.framework?.coreProject?.openInEditor();
     this._exit();
   }
+  //#endregion
 
+  //#region methods / tnp project
   async TNP_PROJECT() {
     if (!this.project?.ins?.Tnp) {
       Helpers.error(`This is not taon project`);
@@ -73,7 +90,9 @@ export class $Open extends BaseCli {
     await this.project.ins.Tnp?.openInEditor();
     this._exit();
   }
+  //#endregion
 
+  //#region methods / unstage
   async UNSTAGE() {
     const proj = this.project.ins.Current;
     const childrenThanAreLibs = proj.children.filter(c => {
@@ -92,6 +111,47 @@ export class $Open extends BaseCli {
     }
     this._exit();
   }
+  //#endregion
+
+  //#region methods / device
+  async device(): Promise<void> {
+    //#region @backendFunc
+    const devicesAndroid =
+      await ArtifactMobileAppUtils.getLocalDevices('android');
+    const devicesIos =
+      process.platform === 'darwin'
+        ? await ArtifactMobileAppUtils.getLocalDevices('ios')
+        : [];
+
+    const devices = [...devicesAndroid, ...devicesIos];
+
+    const emulators = devices.filter(
+      device =>
+        device.kind === 'android-emulator' || device.kind === 'ios-simulator',
+    );
+
+    if (!emulators.length) {
+      Helpers.info('No virtual devices found.');
+      return;
+    }
+
+    const selected = await UtilsTerminal.select({
+      choices: emulators.map(device => ({
+        name: `${device.name} (${device.kind}, ${device.id})`,
+        value: device,
+      })),
+    });
+
+    if (!selected) {
+      return;
+    }
+
+    await ArtifactMobileAppUtils.prepareLocalDevice(selected);
+
+    this._exit();
+    //#endregion
+  }
+  //#endregion
 
   //#region methods / ios
   async ios() {

@@ -413,9 +413,7 @@ export class SecretEnv extends BaseFeatureForProject<Project> {
   //#endregion
 
   //#region private methods / try to save good master password for 1 day
-  private async tryToSaveGoodMasterPassword(
-    masterPassword: string,
-  ): Promise<void> {
+  async tryToSaveGoodMasterPassword(masterPassword: string): Promise<void> {
     //#region @backendFunc
     const ctrl = await this.getCtrl();
     Helpers.info(`Saving master password for 1 day`);

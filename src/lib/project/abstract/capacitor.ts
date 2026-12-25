@@ -18,6 +18,7 @@ import { capacitorConfigTs, nativeFolder } from '../../constants';
 import { EnvOptions } from '../../options';
 
 import { Project } from './project';
+import { ArtifactMobileAppUtils } from './artifacts/mobile-app/artifact-mobile-app.utils';
 //#endregion
 
 // @ts-ignore TODO weird inheritance problem
@@ -86,6 +87,22 @@ export class Capacitor extends BaseFeatureForProject<Project> {
       },
     );
 
+    //#region simlute domain
+    // DOES NOT WORK
+    // const domainToSimulate = envOptions.website.domain
+    //   ?.replace('https://', '')
+    //   ?.replace('http://', '');
+
+    // await UtilsTypescript.setValueToVariableInTsFile(
+    //   localCapacitorconifg,
+    //   'hostname',
+    //   domainToSimulate,
+    //   {
+    //     objectPath: ['config', 'server'],
+    //   },
+    // );
+    //#endregion
+
     // const localNativeFolder = this.project.pathFor(`native/${platform}`);
     // if (!Helpers.exists(localNativeFolder)) {
     //   this.project.run(`npm-run cap add ${platform}`).sync();
@@ -100,8 +117,20 @@ export class Capacitor extends BaseFeatureForProject<Project> {
       }
     }
     if (envOptions.release.targetMobile) {
-      this.project.run(`npm-run cap sync`).sync();
+      this.project.nativeAndroid.updateMainActivityAndroid();
+      child_process.execSync('npm-run cap sync', {
+        cwd: this.project.location,
+        stdio: 'inherit',
+        env: {
+          ...process.env,
+          TAON_CAPACITOR_INSTALL_LOCALLY: String(
+            !!envOptions.release.installLocally,
+          ),
+        },
+      });
     }
+
+    await this.project.branding.generateMobileAssets();
 
     //#endregion
   }

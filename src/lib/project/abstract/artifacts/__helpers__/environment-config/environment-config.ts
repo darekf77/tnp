@@ -36,8 +36,8 @@ import {
   THIS_IS_GENERATED_STRING,
   tmpEnvFolder,
 } from '../../../../../constants';
+import { allPathsEnvConfig } from '../../../../../dummy-env-opt-obj';
 import {
-  allPathsEnvConfig,
   EnvOptions,
   ReleaseArtifactTaon,
   ReleaseArtifactTaonNamesArr,

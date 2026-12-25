@@ -63,6 +63,8 @@ import { LibraryBuild } from './library-build';
 import { LightWeightWatcher } from './lightweight-watcher';
 import { LinkedProjects } from './linked-projects';
 import { Linter } from './linter';
+import { NativeAndroid } from './native-android';
+import { NativeIOS } from './native-ios';
 import { NodeModules } from './node-modules';
 import { NpmHelpers } from './npm-helpers';
 import { PackageJSON } from './package-json';
@@ -151,6 +153,10 @@ export class Project extends BaseProject<Project, CoreModels.LibType> {
 
   public readonly capacitor: Capacitor;
 
+  public readonly nativeIos: NativeIOS;
+
+  public readonly nativeAndroid: NativeAndroid;
+
   public readonly packagesRecognition: PackagesRecognition;
 
   public readonly environmentConfig: EnvironmentConfig;
@@ -230,6 +236,10 @@ export class Project extends BaseProject<Project, CoreModels.LibType> {
     this.refactor = new Refactor(this);
 
     this.capacitor = new Capacitor(this);
+
+    this.nativeAndroid = new NativeAndroid(this);
+
+    this.nativeIos = new NativeIOS(this);
 
     this.docsGen = new DocsLibraryGenrator(this);
 

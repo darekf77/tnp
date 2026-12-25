@@ -51,6 +51,18 @@ export interface EnvOptionsRequiredKeys {
    * the application during Google authentication.
    */
   GOOGLE_LOGIN_CLIENT_ID?: string;
+
+  /**
+   * Public Google OAuth 2.0 client ID used to identify
+   * the ios apps during Google authentication.
+   */
+  GOOGLE_LOGIN_CLIENT_ID_CAPACITOR_IOS?: string;
+
+  /**
+   * Public Google OAuth 2.0 client ID used to identify
+   * the android apps during Google authentication.
+   */
+  GOOGLE_LOGIN_CLIENT_ID_CAPACITOR_ANDROID?: string;
   //#endregion
 
   //#region Taon Session / social login / Microsoft
