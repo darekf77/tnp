@@ -60,6 +60,7 @@ export class ArtifactMobileApp extends BaseArtifact<
       await this.project.capacitor.init(initOptions);
 
       //#region inject team id for ios
+
       if (
         process.platform === 'darwin' &&
         !(
@@ -82,6 +83,8 @@ export class ArtifactMobileApp extends BaseArtifact<
           );
         }
       }
+
+
       //#endregion
 
       if (initOptions.release.targetMobile === 'android') {
@@ -197,7 +200,6 @@ export class ArtifactMobileApp extends BaseArtifact<
         crossPlatformPath([appDistOutBrowserAngularAbsPath, 'browser']),
         mobileDistLocation,
       );
-
       await this.project.capacitor.init(buildOptions);
       //#endregion
 

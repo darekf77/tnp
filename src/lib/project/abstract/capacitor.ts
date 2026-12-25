@@ -131,7 +131,7 @@ export class Capacitor extends BaseFeatureForProject<Project> {
     }
 
     await this.project.branding.generateMobileAssets();
-
+    this.project.nativeIos.updatePlistGoogleLogin(envOptions);
     //#endregion
   }
 

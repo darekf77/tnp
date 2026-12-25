@@ -49,6 +49,20 @@ export class $Android extends BaseCli {
   }
   //#endregion
 
+  async run() {
+    //#region @websqlFunc
+    this.project.taonJson.useMobileNativeCapacitor = true;
+    await this.project.artifactsManager.artifact.mobileApp.runPartial(
+      this.params.clone({
+        release: {
+          targetMobile: 'android',
+        },
+      }),
+    );
+    this._exit(0);
+    //#endregion
+  }
+
   //#region google oauth configuration
   /**
    * Display Android Google OAuth client configuration.

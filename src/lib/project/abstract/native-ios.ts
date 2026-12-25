@@ -5,6 +5,7 @@ import { createHash, randomBytes } from 'node:crypto'; // @backend
 import { X509Certificate } from 'node:crypto'; // @backend
 
 import { RenameRule } from 'magic-renamer/src';
+import * as plist from 'plist'; // @backend
 import {
   UtilsFilesFoldersSync,
   UtilsNetwork,
@@ -778,6 +779,86 @@ export class NativeIOS extends BaseFeatureForProject<Project> {
     pbx.updateBuildProperty('DEVELOPMENT_TEAM', teamId, undefined, 'App');
 
     await fse.writeFile(projectFile, pbx.writeSync().trimEnd() + '\n');
+    //#endregion
+  }
+  //#endregion
+
+  //#region update plist google login
+  updatePlistGoogleLogin(envOptions: EnvOptions): void {
+    //#region @backendFunc
+    if (process.platform !== 'darwin') {
+      return;
+    }
+    const clientId =
+      envOptions.config?.GOOGLE_LOGIN_CLIENT_ID_CAPACITOR_IOS?.trim();
+
+    if (!clientId) {
+      return;
+    }
+
+    if (!clientId.endsWith('.apps.googleusercontent.com')) {
+      Helpers.warn(`Invalid Google OAuth iOS client ID: ${clientId}`);
+      return;
+    }
+
+    const reversedClientId = clientId.split('.').reverse().join('.');
+
+    const plistPath = path.join(
+      this.project.location,
+      'native/ios/App/App/Info.plist',
+    );
+
+    if (!fse.existsSync(plistPath)) {
+      Helpers.warn(`Missing Info.plist at ${plistPath}`);
+      return;
+    }
+
+    const content = fse.readFileSync(plistPath, 'utf8');
+    const data = plist.parse(content) as plist.PlistObject;
+
+    type UrlType = {
+      CFBundleURLName?: string;
+      CFBundleURLSchemes?: string[];
+      CFBundleTypeRole?: string;
+    };
+
+    const urlTypes = (data.CFBundleURLTypes || []) as UrlType[];
+
+    const googleSchemePrefix = 'com.googleusercontent.apps.';
+
+    // Skip if already configured.
+    if (
+      urlTypes.some(entry =>
+        entry.CFBundleURLSchemes?.includes(reversedClientId),
+      )
+    ) {
+      return;
+    }
+
+    // Remove outdated Google schemes while preserving unrelated schemes.
+    for (const entry of urlTypes) {
+      if (entry.CFBundleURLSchemes) {
+        entry.CFBundleURLSchemes = entry.CFBundleURLSchemes.filter(
+          scheme => !scheme.startsWith(googleSchemePrefix),
+        );
+      }
+    }
+
+    const updatedUrlTypes = urlTypes.filter(
+      entry => !entry.CFBundleURLSchemes || entry.CFBundleURLSchemes.length > 0,
+    );
+
+    updatedUrlTypes.push({
+      CFBundleTypeRole: 'Editor',
+      CFBundleURLSchemes: [reversedClientId],
+    });
+
+    // @ts-ignore
+    data.CFBundleURLTypes = updatedUrlTypes as plist.PlistValue[];
+
+    fse.writeFileSync(plistPath, `${plist.build(data)}\n`, 'utf8');
+
+    Helpers.info(`Configured iOS Google Login URL scheme: ${reversedClientId}`);
     //#endregion
   }
   //#endregion

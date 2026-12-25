@@ -4,6 +4,8 @@ import {
   child_process,
   config,
   CoreModels,
+  fse,
+  os,
   path,
   tnpPackageName,
   UtilsFilesFoldersSync,
@@ -22,36 +24,164 @@ import { BaseCli } from './base-cli';
 export class $Ios extends BaseCli {
   //#region debug ios app
   async debug(): Promise<void> {
+    //#region @websqlFunc
     //#region @backendFunc
     if (process.platform !== 'darwin') {
       Helpers.info('iOS debugging requires macOS.');
       return;
     }
 
-    child_process.spawnSync(
+    const bundleId = this.project.taonJson.appId?.replaceAll('-', '');
+
+    if (!bundleId) {
+      Helpers.warn('Missing appId in taon.json.');
+      this._exit(1);
+      return;
+    }
+
+    const deviceId = await this.selectIosDevice();
+
+    if (!deviceId) {
+      this._exit(1);
+      return;
+    }
+
+    Helpers.info(`Starting iOS application: ${bundleId}`);
+    Helpers.info(`Device ID: ${deviceId}`);
+    Helpers.info('Listening for application logs...');
+
+    const result = child_process.spawnSync(
       'xcrun',
       [
-        'simctl',
-        'spawn',
-        'booted',
-        'log',
-        'stream',
-        '--level',
-        'debug',
-        '--style',
-        'compact',
-        '--predicate',
-        'process == "App"',
+        'devicectl',
+        'device',
+        'process',
+        'launch',
+        '--device',
+        deviceId,
+        '--terminate-existing',
+        '--console',
+        bundleId,
       ],
       {
         stdio: 'inherit',
       },
     );
+
+    if (result.error) {
+      Helpers.warn(result.error.message);
+    }
+
+    this._exit(result.status ?? 1);
+    //#endregion
     //#endregion
   }
   //#endregion
 
+  //#region select ios device
+  async selectIosDevice(): Promise<string | undefined> {
+    //#region @websqlFunc
+    //#region @backendFunc
+    const tmpDir = fse.mkdtempSync(path.join(os.tmpdir(), 'taon-ios-'));
+    const jsonPath = path.join(tmpDir, 'devices.json');
+
+    try {
+      child_process.execFileSync(
+        'xcrun',
+        ['devicectl', 'list', 'devices', '--json-output', jsonPath],
+        {
+          stdio: ['ignore', 'ignore', 'inherit'],
+        },
+      );
+
+      const json = JSON.parse(fse.readFileSync(jsonPath, 'utf8'));
+
+      const devices: {
+        identifier: string;
+        deviceProperties: {
+          name: string;
+          osVersionNumber?: string;
+        };
+        hardwareProperties: {
+          marketingName?: string;
+          platform?: string;
+        };
+        connectionProperties: {
+          tunnelState?: string;
+          pairingState?: string;
+          transportType?: string;
+        };
+      }[] = json.result?.devices || [];
+
+      const choices: Record<string, { name: string }> = {};
+
+      for (const device of devices) {
+        const {
+          identifier,
+          deviceProperties,
+          hardwareProperties,
+          connectionProperties,
+        } = device;
+
+        if (!identifier || !deviceProperties?.name) {
+          continue;
+        }
+
+        if (hardwareProperties?.platform?.toLowerCase() !== 'ios') {
+          continue;
+        }
+
+        const name = deviceProperties.name;
+        const model = hardwareProperties.marketingName;
+        const version = deviceProperties.osVersionNumber;
+        const connection = connectionProperties?.transportType;
+        const state = connectionProperties?.tunnelState;
+
+        choices[identifier] = {
+          name: [name, model, version && `iOS ${version}`, connection, state]
+            .filter(Boolean)
+            .join(' | '),
+        };
+      }
+
+      if (_.isEmpty(choices)) {
+        Helpers.warn('No iOS devices found. Connect and unlock your iPhone.');
+        return;
+      }
+
+      return await UtilsTerminal.select<keyof typeof choices>({
+        choices,
+        question: 'Select iOS device',
+      });
+    } finally {
+      fse.rmSync(tmpDir, { recursive: true, force: true });
+    }
+    //#endregion
+    //#endregion
+  }
+  //#endregion
+
+  async run() {
+    //#region @websqlFunc
+    //#region @backendFunc
+    if (process.platform !== 'darwin') {
+      Helpers.error('iOS build is only supported on macOS', false, true);
+    }
+    this.project.taonJson.useMobileNativeCapacitor = true;
+    await this.project.artifactsManager.artifact.mobileApp.runPartial(
+      this.params.clone({
+        release: {
+          targetMobile: 'ios',
+        },
+      }),
+    );
+    this._exit(0);
+    //#endregion
+    //#endregion
+  }
+
   async teamId() {
+    //#region @websqlFunc
     //#region @backendFunc
     const teamId =
       this.project.taonJson.appleDeveloperTeamId ||
@@ -62,10 +192,12 @@ export class $Ios extends BaseCli {
     Helpers.info(`Team ID: ${teamId}`);
     this._exit();
     //#endregion
+    //#endregion
   }
 
   //#region google oauth configuration
   async google(): Promise<void> {
+    //#region @websqlFunc
     //#region @backendFunc
     const teamId =
       this.project.taonJson.appleDeveloperTeamId ||
@@ -124,6 +256,7 @@ export class $Ios extends BaseCli {
     console.log('');
 
     this._exit(0);
+    //#endregion
     //#endregion
   }
   //#endregion
