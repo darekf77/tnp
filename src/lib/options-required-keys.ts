@@ -82,31 +82,45 @@ export interface EnvOptionsRequiredKeys {
   //#region Taon Session / social login / Apple
 
   /**
-   * Apple Developer Team ID associated with
-   * the Sign in with Apple configuration.
+   * Apple Developer Team ID associated with the
+   * Sign in with Apple configuration.
    */
   APPLE_LOGIN_TEAM_ID?: string;
 
   /**
-   * Apple Services ID for web authentication,
-   * or application Bundle ID for native authentication.
+   * Apple Services ID used as the OAuth client ID for
+   * browser-based authentication, including web and Android.
+   * https://developer.apple.com/account/resources/identifiers/list/serviceId
+   * (switch to identifier list)
    */
-  APPLE_LOGIN_CLIENT_ID?: string;
+  APPLE_LOGIN_SERVICES_ID?: string;
 
   /**
-   * Identifier of the private key configured
-   * for Sign in with Apple.
+   * Application Bundle ID used as the client ID for
+   * native Sign in with Apple authentication on iOS and macOS.
+   * https://developer.apple.com/account/resources/identifiers/list
+   * (select and bundle id in details)
+   */
+  APPLE_LOGIN_BUNDLE_ID?: string;
+
+  /**
+   * Identifier of the Sign in with Apple private key
+   * registered in the Apple Developer portal.
+   *
+   * https://developer.apple.com/account/resources/authkeys/list
    */
   APPLE_LOGIN_KEY_ID?: string;
 
   /**
-   * Apple Sign in with Apple private key (.p8 file contents)
-   * used to generate OAuth client secrets for server-side
+   * Contents of the Sign in with Apple private key (.p8 file).
+   * Used to generate OAuth client secrets for server-side
    * authorization code exchange.
+   *
+   * Must be encrypted and accessible exclusively on the backend.
+   *
+   * https://developer.apple.com/account/resources/authkeys/list
    */
   APPLE_LOGIN_PRIVATE_KEY?: () => string;
-
-  //#endregion
 
   //#endregion
 
