@@ -570,6 +570,10 @@ export class $New extends BaseCli {
 
     const clonedBaselineProj = project.ins.From([repoRoot, repoBasename]);
 
+    if (repoBasename === 'baseline') {
+      clonedBaselineProj.taonJson.appId = 'com.domain.example.baseline';
+    }
+
     if (repoBasename === 'baseline' && !useLocalRepoOfBaseline) {
       //#region reset clonded baseline to latest tag
       const tagToCheckout =
