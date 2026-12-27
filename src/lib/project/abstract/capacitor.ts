@@ -120,6 +120,7 @@ export class Capacitor extends BaseFeatureForProject<Project> {
     }
     if (envOptions.release.targetMobile) {
       this.project.nativeAndroid.updateMainActivityAndroid();
+      this.project.nativeAndroid.updateAndroidManifest();
       child_process.execSync('npm-run cap sync', {
         cwd: this.project.location,
         stdio: 'inherit',

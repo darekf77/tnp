@@ -362,6 +362,65 @@ public class MainActivity extends BridgeActivity
   }
   //#endregion
 
+  //#region methods / update android manifest
+  updateAndroidManifest(): void {
+    //#region @backendFunc
+    const manifestPath = this.project.pathFor(
+      'native/android/app/src/main/AndroidManifest.xml',
+    );
+
+    const content = this.project.readFile(
+      'native/android/app/src/main/AndroidManifest.xml',
+    );
+    const cheerio = require('cheerio');
+    const $ = cheerio.load(content, {
+      xmlMode: true,
+    });
+
+    const mainActivity = $('application > activity').filter((_, el) => {
+      const name = $(el).attr('android:name');
+      return (
+        name === '.MainActivity' || name?.endsWith('.MainActivity') === true
+      );
+    });
+
+    if (mainActivity.length !== 1) {
+      throw new Error(`Expected exactly one MainActivity in ${manifestPath}`);
+    }
+
+    mainActivity.attr('android:exported', 'true');
+    mainActivity.attr('android:launchMode', 'singleTask');
+
+    // Remove previously generated Apple login intent filter
+    mainActivity
+      .children('intent-filter')
+      .filter((_, el) => {
+        return $(el)
+          .children('data')
+          .toArray()
+          .some(data => $(data).attr('android:host') === 'apple-auth');
+      })
+      .remove();
+
+    // Register Apple login callback
+    mainActivity.append(`
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="\${applicationId}"
+                    android:host="apple-auth" />
+            </intent-filter>
+        `);
+
+    UtilsFilesFoldersSync.writeFile(manifestPath, $.xml());
+
+    Helpers.info('Configured Android Apple Login deep link.');
+    //#endregion
+  }
+  //#endregion
+
   //#region methods / local install / Android
   async installAndroidLocally(outputDir: string): Promise<boolean> {
     //#region @backendFunc
