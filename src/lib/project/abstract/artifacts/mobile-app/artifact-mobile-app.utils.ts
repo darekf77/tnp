@@ -71,7 +71,7 @@ export namespace ArtifactMobileAppUtils {
         // Invalid existing ciphertext is NOT a missing credential.
         throw new Error(`Cannot decode mobile release configuration: ${key}`);
       }
-
+      // console.log(`key=${key}, decoded=${decoded}`);
       if (typeof decoded !== 'string' || decoded.includes('\0')) {
         throw new Error(`Invalid mobile release configuration: ${key}`);
       }
@@ -223,6 +223,7 @@ export namespace ArtifactMobileAppUtils {
     // env.ts, so downstream decodeEnv calls and clone() see the new values.
     buildOptions.config ??= {} as EnvOptions['config'];
     for (const key of missing) {
+      // @ts-ignore
       buildOptions.config[key] = () => encrypted[key];
     }
     Helpers.info(

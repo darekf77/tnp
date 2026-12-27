@@ -35,15 +35,15 @@ export class $Env extends BaseCli {
       UtilsTerminal.clearConsole();
       const choices = {
         getSafePass: { name: 'Generate safe password' },
-        encode: { name: 'Encode env.*/**/*.ts secrets' },
-        decode: { name: 'Decode env.*/**/*.ts secrets' },
-        deleteSecret: { name: 'Delete env env.*/**/*.ts from taon worker' },
+        encode: { name: 'Encode env secrets' },
+        decode: { name: 'Decode env secrets' },
+        deleteSecret: { name: 'Delete env master password from taon worker' },
         exit: { name: 'exit' },
       };
 
       const choice = await UtilsTerminal.select<keyof typeof choices>({
         choices,
-        question: `Select action`,
+        question: `Select action for (env.ts + environment/**/env*.ts)`,
       });
 
       if (choice === 'decode') {
@@ -107,7 +107,9 @@ export class $Env extends BaseCli {
   }
 
   async encode(notExit = false) {
-    await this.project.secretEnv.encodeOriginal(notExit ? void 0 : this.firstArg);
+    await this.project.secretEnv.encodeOriginal(
+      notExit ? void 0 : this.firstArg,
+    );
     Helpers.info('Done encoding.');
     if (!notExit) {
       this._exit();
@@ -115,7 +117,9 @@ export class $Env extends BaseCli {
   }
 
   async decode(notExit = false) {
-    await this.project.secretEnv.decodeOriginal(notExit ? void 0 : this.firstArg);
+    await this.project.secretEnv.decodeOriginal(
+      notExit ? void 0 : this.firstArg,
+    );
     Helpers.info('Done decoding.');
     if (!notExit) {
       this._exit();

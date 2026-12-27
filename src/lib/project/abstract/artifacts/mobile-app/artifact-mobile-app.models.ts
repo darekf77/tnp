@@ -1,3 +1,5 @@
+import { EnvOptionsRequiredKeys } from '../../../../options-required-keys';
+
 export type MobileTarget = 'ios' | 'android';
 /**
  * Android AVD names and adb serials are different identifiers.
@@ -52,14 +54,14 @@ export const ANDROID_SIGNING_KEYS = [
   'ANDROID_RELEASE_KEYSTORE_PASSWORD',
   'ANDROID_RELEASE_KEYSTORE_ALIAS',
   'ANDROID_RELEASE_KEYSTORE_ALIAS_PASSWORD',
-] as const;
+] as (keyof EnvOptionsRequiredKeys)[];
 
 export const IOS_SIGNING_KEYS = [
   'IOS_RELEASE_TEAM_ID',
   'IOS_RELEASE_CERTIFICATE_BASE64',
   'IOS_RELEASE_CERTIFICATE_PASSWORD',
   'IOS_RELEASE_PROVISIONING_PROFILE_BASE64',
-] as const;
+] as (keyof EnvOptionsRequiredKeys)[];
 
 export type MobileSigningKey =
   | (typeof ANDROID_SIGNING_KEYS)[number]

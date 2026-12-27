@@ -149,7 +149,8 @@ export class NativeIOS extends BaseFeatureForProject<Project> {
     const profileUuid = readProfile('UUID');
     const profileTeam = readProfile('TeamIdentifier:0');
     const applicationId = readProfile('Entitlements:application-identifier');
-    const expirationDate = Date.parse(readProfile('ExpirationDate'));
+    const profileData = plist.parse(profileXml) as plist.PlistObject;
+    const expirationDate = profileData.ExpirationDate;
 
     if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(profileUuid)) {
       throw new Error('Invalid iOS provisioning profile UUID');
@@ -161,8 +162,23 @@ export class NativeIOS extends BaseFeatureForProject<Project> {
       );
     }
 
-    if (!Number.isFinite(expirationDate) || expirationDate <= Date.now()) {
-      throw new Error('The iOS provisioning profile is expired or invalid');
+    if (
+      !(expirationDate instanceof Date) ||
+      !Number.isFinite(expirationDate.getTime())
+    ) {
+      throw new Error(
+        `Invalid iOS provisioning profile expiration date: ${String(expirationDate)}`,
+      );
+    }
+
+    Helpers.info(
+      `iOS provisioning profile expires on ${expirationDate.toISOString()}`,
+    );
+
+    if (expirationDate.getTime() <= Date.now()) {
+      throw new Error(
+        `The iOS provisioning profile expired on ${expirationDate.toISOString()}`,
+      );
     }
 
     if (
@@ -227,12 +243,53 @@ export class NativeIOS extends BaseFeatureForProject<Project> {
       ['unlock-keychain', '-p', keychainPassword, keychainPath],
       'Unlock temporary iOS signing keychain',
     );
-    security(
+    // console.log(
+    //   `config.IOS_RELEASE_CERTIFICATE_PASSWORD="${config.IOS_RELEASE_CERTIFICATE_PASSWORD}"`,
+    // );
+
+    // const password = config.IOS_RELEASE_CERTIFICATE_PASSWORD;
+
+    // console.log({
+    //   length: password.length,
+    //   hasWhitespaceAround: password !== password.trim(),
+    //   hasNewline: /[\r\n]/.test(password),
+    //   hasNullCharacter: password.includes('\0'),
+    //   hasNonAscii: /[^\x20-\x7E]/.test(password),
+    // });
+
+    if (/[^\x20-\x7E]/.test(config.IOS_RELEASE_CERTIFICATE_PASSWORD)) {
+      Helpers.warn(
+        'The iOS distribution certificate password contains non-ASCII ' +
+          'characters. macOS certificate import may fail. Consider ' +
+          're-exporting the .p12 certificate with an ASCII-only password.',
+      );
+    }
+
+    // security(
+    //   [
+    //     'import',
+    //     certificatePath,
+    //     '-k',
+    //     keychainPath,
+    //     '-P',
+    //     config.IOS_RELEASE_CERTIFICATE_PASSWORD,
+    //     '-T',
+    //     '/usr/bin/codesign',
+    //     '-T',
+    //     '/usr/bin/security',
+    //   ],
+    //   'Import iOS release certificate',
+    // );
+
+    const importResult = spawnSync(
+      '/usr/bin/security',
       [
         'import',
         certificatePath,
         '-k',
         keychainPath,
+        '-f',
+        'pkcs12',
         '-P',
         config.IOS_RELEASE_CERTIFICATE_PASSWORD,
         '-T',
@@ -240,8 +297,28 @@ export class NativeIOS extends BaseFeatureForProject<Project> {
         '-T',
         '/usr/bin/security',
       ],
-      'Import iOS release certificate',
+      {
+        encoding: 'utf8',
+        stdio: 'pipe',
+      },
     );
+
+    if (importResult.error) {
+      throw importResult.error;
+    }
+
+    if (importResult.status !== 0) {
+      throw new Error(
+        [
+          `Import iOS release certificate failed (${importResult.status})`,
+          importResult.stderr?.trim(),
+          importResult.stdout?.trim(),
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      );
+    }
+
     security(
       [
         'set-key-partition-list',
@@ -286,6 +363,20 @@ export class NativeIOS extends BaseFeatureForProject<Project> {
       ),
       match => match[1].toUpperCase(),
     ).find(fingerprint => allowedIdentities.has(fingerprint));
+
+    console.log({
+      identities,
+      allowedIdentities: Array.from(allowedIdentities),
+      identity,
+    });
+
+    console.log(
+      'All signing identities:',
+      security(
+        ['find-identity', '-p', 'codesigning', keychainPath],
+        'Read all iOS signing identities',
+      ),
+    );
 
     if (!identity) {
       throw new Error(
