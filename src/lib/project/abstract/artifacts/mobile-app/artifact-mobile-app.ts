@@ -30,7 +30,9 @@ export class ArtifactMobileApp extends BaseArtifact<
   },
   ReleasePartialOutput
 > {
-  teamId?: string;
+  get teamId(): string {
+    return this.project?.capacitor?.teamId;
+  }
 
   constructor(project: Project) {
     super(project, ReleaseArtifactTaon.MOBILE_APP);
@@ -58,38 +60,6 @@ export class ArtifactMobileApp extends BaseArtifact<
 
     if (this.project.taonJson.useMobileNativeCapacitor) {
       await this.project.capacitor.init(initOptions);
-
-      //#region inject team id for ios
-
-      if (
-        process.platform === 'darwin' &&
-        !(
-          initOptions.release.targetMobile === 'ios' &&
-          initOptions.release.installLocally
-        )
-      ) {
-        this.teamId = this.project.taonJson.appleDeveloperTeamId;
-        if (!this.teamId) {
-          this.teamId = await ArtifactMobileAppUtils.getCurrentUserTeamId();
-        }
-
-        if (this.teamId) {
-          await this.project.nativeIos.injectTeamId(this.teamId);
-        } else {
-          Helpers.error(
-            `Apple team id not available for current developer.`,
-            false,
-            true,
-          );
-        }
-      }
-
-
-      //#endregion
-
-      if (initOptions.release.targetMobile === 'android') {
-        this.project.nativeAndroid.configureGradleMemory();
-      }
     }
 
     return initOptions;

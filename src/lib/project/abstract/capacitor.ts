@@ -23,6 +23,8 @@ import { ArtifactMobileAppUtils } from './artifacts/mobile-app/artifact-mobile-a
 
 // @ts-ignore TODO weird inheritance problem
 export class Capacitor extends BaseFeatureForProject<Project> {
+  public teamId: string;
+
   public get mobileDistLocation(): string {
     return this.project.pathFor(`.taon/release-manual/mobile-dist`);
   }
@@ -133,6 +135,37 @@ export class Capacitor extends BaseFeatureForProject<Project> {
     await this.project.branding.generateMobileAssets();
     this.project.nativeIos.updatePlistGoogleLogin(envOptions);
     this.project.nativeIos.updateAppleLoginEntitlements();
+    if (envOptions.release.targetMobile === 'android') {
+      this.project.nativeAndroid.configureGradleMemory();
+    }
+
+    //#region inject team id for ios
+
+    if (
+      process.platform === 'darwin' &&
+      !(
+        envOptions.release.targetMobile === 'ios' &&
+        envOptions.release.installLocally
+      )
+    ) {
+      this.teamId = this.project.taonJson.appleDeveloperTeamId;
+      if (!this.teamId) {
+        this.teamId = await ArtifactMobileAppUtils.getCurrentUserTeamId();
+      }
+
+      if (this.teamId) {
+        await this.project.nativeIos.injectTeamId(this.teamId);
+      } else {
+        Helpers.error(
+          `Apple team id not available for current developer.`,
+          false,
+          true,
+        );
+      }
+    }
+
+    //#endregion
+
     //#endregion
   }
 
