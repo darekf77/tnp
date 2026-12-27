@@ -862,4 +862,27 @@ export class NativeIOS extends BaseFeatureForProject<Project> {
     //#endregion
   }
   //#endregion
+
+  //#region update apple login entitlements
+  updateAppleLoginEntitlements(): void {
+    //#region @backend
+    const projectPath = this.project.pathFor(
+      'native/ios/App/App.xcodeproj/project.pbxproj',
+    );
+
+    const content = fse.readFileSync(projectPath, 'utf8');
+
+    if (content.includes('CODE_SIGN_ENTITLEMENTS')) {
+      return;
+    }
+
+    const updatedContent = content.replace(
+      /^([ \t]*)PRODUCT_BUNDLE_IDENTIFIER\s*=/gm,
+      '$1CODE_SIGN_ENTITLEMENTS = App/App.entitlements;\n$1PRODUCT_BUNDLE_IDENTIFIER =',
+    );
+
+    fse.writeFileSync(projectPath, updatedContent);
+    //#endregion
+  }
+  //#endregion
 }

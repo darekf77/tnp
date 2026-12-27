@@ -479,7 +479,7 @@ export class CloudFlareSubProject {
       prefix: true,
       resolvePromiseMsg_stderr: ['$$$ APP_READY $$$'],
       resolvePromiseMsg_stdout: ['$$$ APP_READY $$$'],
-      hideOutput_stdout: true,
+      hideOutput_stdout: !Helpers.getIsVerboseMode(),
       // hideOutput_stderr: true,
       outputLineReplace: line => {
         if (line.trim().startsWith(CoreModels.queryExtract)) {
