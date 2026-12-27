@@ -190,6 +190,12 @@ export namespace Models {
     appleDeveloperTeamId?: string;
 
     /**
+     * if defined =>
+     * only these plugins will be included for mobile build
+     */
+    includeOnlyCapacitorPlugins?: string[];
+
+    /**
      * (STANDALONE) Application ID for standalone project.
      * This is used to identify the application inside application stores,
      */

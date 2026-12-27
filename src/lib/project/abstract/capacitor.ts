@@ -74,10 +74,19 @@ export class Capacitor extends BaseFeatureForProject<Project> {
         return this.contentReplace(input);
       },
     });
-    const includePlugins = this.project.framework.coreContainer.taonJson
+    let includePlugins = this.project.framework.coreContainer.taonJson
       .getPackagesByTag('@capacitorPlugin')
       .filter(c => !!c.value)
       .map(c => c.name);
+
+    if (
+      !_.isNil(this.project.taonJson.includeOnlyCapacitorPlugins) &&
+      Array.isArray(this.project.taonJson.includeOnlyCapacitorPlugins)
+    ) {
+      includePlugins = includePlugins.filter(f =>
+        this.project.taonJson.includeOnlyCapacitorPlugins.includes(f),
+      );
+    }
     // console.log({ includePlugins });
 
     await UtilsTypescript.setValueToVariableInTsFile(

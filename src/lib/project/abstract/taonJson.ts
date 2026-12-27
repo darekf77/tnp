@@ -839,6 +839,13 @@ export class TaonJson extends BaseFeatureForProject<Project> {
     //#endregion
   }
 
+  get includeOnlyCapacitorPlugins(): string[] | undefined {
+    //#region @backendFunc
+    return (this.data as Models.TaonJsonStandalone)
+      ?.includeOnlyCapacitorPlugins;
+    //#endregion
+  }
+
   //#region override mobile app name setter
   set overrideMobileAppName(value: string) {
     //#region @backend
