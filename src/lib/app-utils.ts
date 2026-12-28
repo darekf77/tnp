@@ -1141,7 +1141,13 @@ export const applyTsFileReplacements = (
                 `${path.basename(fileAbsPath)}.${lang}.po`,
               ]);
 
-              if (Helpers.exists(fileInI18PoFile)) {
+              const fileInI18DataFile = crossPlatformPath([
+                path.dirname(fileAbsPath),
+                i18nFolder,
+                `${path.basename(fileAbsPath)}.${lang}${i18nDataTsFileExt}`,
+              ]);
+
+              if (Helpers.exists(fileInI18DataFile)) {
                 res[relative] = res[relative] || {};
                 res[relative][lang] =
                   `####async () => (await import('./${i18nFolder}/${path.basename(
@@ -1190,7 +1196,13 @@ export const applyTsFileReplacements = (
                 `${path.basename(fileAbsPath)}.${lang}.po`,
               ]);
 
-              if (Helpers.exists(fileInI18PoFile)) {
+              const fileInI18DataFile = crossPlatformPath([
+                path.dirname(fileAbsPath),
+                i18nFolder,
+                `${path.basename(fileAbsPath)}.${lang}${i18nDataTsFileExt}`,
+              ]);
+
+              if (Helpers.exists(fileInI18DataFile)) {
                 res[relative] = res[relative] || {};
                 res[relative][lang] =
                   `####async () => (await import('./${i18nFolder}/${path.basename(

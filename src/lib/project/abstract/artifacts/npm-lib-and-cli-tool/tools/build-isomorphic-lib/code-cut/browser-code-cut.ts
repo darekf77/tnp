@@ -44,7 +44,6 @@ import {
   CoreNgTemplateFiles,
   endingsStylesComponentsContainers,
   globalScssFromSrc,
-  i18nDataTsFileExt,
   importsHtmlFromSrc,
   indexTsFromLibFromSrc,
   indexTsFromSrc,
