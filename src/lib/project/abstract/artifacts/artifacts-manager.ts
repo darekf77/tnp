@@ -1448,6 +1448,10 @@ ${missingDependencies.map(d => `- ${chalk.bold(d)}`).join('\n')}`,
         fileRelativePath: [srcMainProject, appElectronTsFromSrc],
       });
 
+      project.framework.recreateFileFromCoreProject({
+        fileRelativePath: [srcMainProject, 'preload.ts'],
+      });
+
       const indexInSrcFile = project.pathFor([srcMainProject, indexTsFromSrc]);
 
       if (!Helpers.exists(indexInSrcFile)) {
