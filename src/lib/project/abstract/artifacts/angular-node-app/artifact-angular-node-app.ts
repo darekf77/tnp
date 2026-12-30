@@ -435,7 +435,10 @@ export class ArtifactAngularNodeApp extends BaseArtifact<
     );
 
     // remove angular cache to prevent weird issues
-    if (removeAngularCacheBeforeCompilation) {
+    if (
+      removeAngularCacheBeforeCompilation ||
+      buildOptions.release.targetArtifact === ReleaseArtifactTaon.ELECTRON_APP
+    ) {
       // removing angular cache prevents weird issue BUT slows down ng serve a lot
       this.project.remove([tmpAppForDistRelativePath, dotAngular]);
     }
@@ -450,7 +453,7 @@ export class ArtifactAngularNodeApp extends BaseArtifact<
       ]),
     );
 
-     Helpers.createSymLink(
+    Helpers.createSymLink(
       this.project.pathFor(tsconfigJsonJsMapsMainProject),
       this.project.pathFor([
         tmpAppForDistRelativePath,
