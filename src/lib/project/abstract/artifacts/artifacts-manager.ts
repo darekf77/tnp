@@ -24,7 +24,12 @@ import {
 import { fileName } from 'tnp-core/src';
 import { tnpPackageName } from 'tnp-core/src';
 import { taonActionFromParent } from 'tnp-core/src';
-import { Helpers, HelpersTaon, UtilsGit, UtilsTypescript } from 'tnp-helpers/src';
+import {
+  Helpers,
+  HelpersTaon,
+  UtilsGit,
+  UtilsTypescript,
+} from 'tnp-helpers/src';
 
 import { filterChildren, oldFiles } from '../../../app-utils';
 import { CURRENT_PACKAGE_VERSION } from '../../../build-info._auto-generated_';
@@ -1255,9 +1260,7 @@ ${missingDependencies.map(d => `- ${chalk.bold(d)}`).join('\n')}`,
 
           //#region handle multiple origins
           if (releaseOptions.release.pushToAllOriginsWhenLocalReleaseBranch) {
-            const allOrigins = UtilsGit.allOrigins(
-              this.project.location,
-            );
+            const allOrigins = UtilsGit.allOrigins(this.project.location);
             for (const customOrigin of allOrigins) {
               await UtilsGit.addOriginIfNotExists(
                 repoAbsPath,
@@ -1450,6 +1453,7 @@ ${missingDependencies.map(d => `- ${chalk.bold(d)}`).join('\n')}`,
 
       project.framework.recreateFileFromCoreProject({
         fileRelativePath: [srcMainProject, 'preload.ts'],
+        forceRecrete: true,
       });
 
       const indexInSrcFile = project.pathFor([srcMainProject, indexTsFromSrc]);
