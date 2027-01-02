@@ -446,6 +446,7 @@ export async function run(
       cb: 'build:cleanBuild',
       cbuild: 'build:cleanBuild',
       bw: 'build:watchLib',
+      'build:watch': 'build:watchLib',
       bwl: 'build:watchLib',
       'build:lib:watch': 'build:watchLib',
       cbuildwwatch: 'build:cleanWatchLib',
