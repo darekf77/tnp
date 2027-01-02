@@ -592,6 +592,7 @@ export class Vscode extends BaseVscodeHelpers<Project> {
           '--serve',
           '.',
           `--remote-debugging-port=${remoteDebugElectronPort}`, // 9876
+          `--TAON_LOCAL_DEV`,
         ],
         outFiles,
         sourceMapPathOverrides,
